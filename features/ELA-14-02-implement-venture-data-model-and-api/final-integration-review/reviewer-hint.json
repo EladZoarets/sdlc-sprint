@@ -1,0 +1,17 @@
+{
+  "risk_hint": "Resource cleanup/disposal semantics changed. Database schema or transaction semantics changed. Code that deletes, removes, or purges data changed. Idempotency semantics changed. Input validation logic changed. Path or workspace resolution semantics changed. Persisted or cached state semantics changed. Secret or credential handling changed. Shared-state read/write or publish semantics changed. Inspect unchanged callers and lifecycle paths for ownership, reentrancy, lock scope, retry, and cleanup assumptions. Inspect unchanged downstream consumers for assumptions about state location, persistence, resume/reconciliation, and producer-consumer contracts. Inspect unchanged callers and trust boundaries for assumptions about input shape, where validation happens, and what is logged or exposed. Follow specific symbols into the service repository when necessary.",
+  "triggered_categories": [
+    "cleanup",
+    "database_state",
+    "deletion",
+    "idempotency",
+    "input_validation",
+    "path_workspace_resolution",
+    "persisted_state",
+    "secrets",
+    "shared_state_io"
+  ],
+  "bundle_bytes": 359865,
+  "candidate_count": 11,
+  "out_of_bundle_reads": []
+}

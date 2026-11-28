@@ -1,0 +1,29 @@
+{
+  "prs": [
+    {
+      "ambiguity": [],
+      "blocking_checks": [
+        "verify"
+      ],
+      "branch": "feature/ELA-14-02-implement-venture-data-model-and-api",
+      "check_status": "passed",
+      "code_fix_retry_count": 0,
+      "escalation_reason": "",
+      "failed_checks": [],
+      "first_observed_at": 1795877696.513866,
+      "group": "",
+      "head_sha": "e1a78854bebf1e04e57f3e24637c0bc4c169b5fd",
+      "ignored_checks": [],
+      "infra_retry_count": 0,
+      "passed_checks_seen": [
+        "verify"
+      ],
+      "pr_number": 2,
+      "pr_url": "https://github.com/EladZoarets/agent-workspace/pull/2",
+      "repo": "/Users/eladzoarets/.cache/sdlc/sprint-worktrees/sdlc-sprint-ELA-14-02-implement-venture-data-model-and-api-73adece2/worktree/features/ELA-14-02-implement-venture-data-model-and-api/.sdlc-runtime/branching/worktrees/agent-workspace/feature/ELA-14-02-implement-venture-data-model-and-api",
+      "repo_slug": "EladZoarets/agent-workspace",
+      "unknown_retry_count": 0
+    }
+  ],
+  "run_id": "RUN-7b7c6f855621"
+}

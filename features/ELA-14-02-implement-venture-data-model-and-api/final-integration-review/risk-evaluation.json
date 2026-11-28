@@ -1,0 +1,65 @@
+{
+  "required": true,
+  "mode": "auto",
+  "triggers": [
+    {
+      "type": "shared_code_changed",
+      "evidence": [
+        "ApiError defined in apps/api/src/agent_workspace_api/errors.py, referenced from apps/api/src/agent_workspace_api/routes/ventures.py outside the owning task's file set",
+        "__init__ defined in apps/api/src/agent_workspace_api/errors.py, referenced from apps/api/tests/test_ventures_api.py outside the owning task's file set",
+        "create_app defined in apps/api/src/agent_workspace_api/main.py, referenced from apps/api/src/agent_workspace_api/__main__.py outside the owning task's file set",
+        "create_db_engine defined in apps/api/src/agent_workspace_api/db.py, referenced from apps/api/src/agent_workspace_api/main.py outside the owning task's file set",
+        "downgrade defined in apps/api/migrations/script.py.mako, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set",
+        "get_session defined in apps/api/src/agent_workspace_api/db.py, referenced from apps/api/tests/test_validation_errors.py outside the owning task's file set",
+        "main defined in apps/api/src/agent_workspace_api/__main__.py, referenced from apps/api/tests/conftest.py outside the owning task's file set",
+        "register_error_handlers defined in apps/api/src/agent_workspace_api/errors.py, referenced from apps/api/src/agent_workspace_api/main.py outside the owning task's file set",
+        "resolve_port defined in apps/api/src/agent_workspace_api/__main__.py, referenced from apps/api/tests/test_health.py outside the owning task's file set",
+        "run_migrations defined in apps/api/migrations/env.py, referenced from apps/api/tests/test_restart.py outside the owning task's file set",
+        "upgrade defined in apps/api/migrations/script.py.mako, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set"
+      ]
+    },
+    {
+      "type": "cross_task_lifecycle",
+      "evidence": [
+        "T-01 and T-02 are connected via depends_on and both touch files under ['agent-workspace/apps/api/src/agent_workspace_api', 'agent-workspace/apps/api/tests']",
+        "T-01 and T-03 are connected via depends_on and both touch files under ['agent-workspace', 'agent-workspace/apps/api', 'agent-workspace/apps/api/tests']",
+        "T-02 and T-03 are connected via depends_on and both touch files under ['agent-workspace/apps/api/tests']"
+      ]
+    },
+    {
+      "type": "high_risk_area_changed",
+      "evidence": [
+        "cleanup: apps/api/src/agent_workspace_api/main.py",
+        "cleanup: apps/api/tests/conftest.py",
+        "database_state: apps/api/migrations/versions/0001_initial_venture_schema.py",
+        "database_state: apps/api/src/agent_workspace_api/db.py",
+        "database_state: apps/api/src/agent_workspace_api/main.py",
+        "database_state: apps/api/tests/test_migrations.py",
+        "deletion: apps/api/src/agent_workspace_api/models.py",
+        "deletion: apps/api/tests/test_persistence.py",
+        "deletion: apps/api/tests/test_ventures_api.py",
+        "idempotency: apps/api/tests/test_ventures_api.py",
+        "input_validation: apps/api/src/agent_workspace_api/errors.py",
+        "input_validation: apps/api/src/agent_workspace_api/routes/ventures.py",
+        "input_validation: apps/api/src/agent_workspace_api/schemas.py",
+        "input_validation: apps/api/tests/test_validation_errors.py",
+        "secrets: apps/api/src/agent_workspace_api/db.py",
+        "secrets: apps/api/src/agent_workspace_api/settings.py",
+        "secrets: apps/api/tests/conftest.py",
+        "secrets: apps/api/tests/test_health.py",
+        "secrets: apps/api/tests/test_persistence.py",
+        "secrets: apps/api/tests/test_restart.py",
+        "secrets: apps/api/tests/test_validation_errors.py"
+      ]
+    },
+    {
+      "type": "cumulative_diff_lines",
+      "evidence": [
+        "cumulative_diff_lines 6546 >= diff_lines_threshold 500"
+      ]
+    }
+  ],
+  "cumulative_diff_lines": 6546,
+  "review_fix_count": 0,
+  "chaos_fix_count": 0
+}

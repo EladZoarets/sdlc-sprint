@@ -1,0 +1,181 @@
+{
+  "base_commit": "d3fa4a9d2e8f03484266e6db16b5f6ea8a938da3",
+  "bundle_bytes": 359865,
+  "changed_files": [
+    ".github/workflows/ci.yml",
+    ".gitignore",
+    "README.md",
+    "apps/api/.env.example",
+    "apps/api/.oxlintrc.json",
+    "apps/api/.python-version",
+    "apps/api/alembic.ini",
+    "apps/api/migrations/env.py",
+    "apps/api/migrations/script.py.mako",
+    "apps/api/migrations/versions/0001_initial_venture_schema.py",
+    "apps/api/package.json",
+    "apps/api/pyproject.toml",
+    "apps/api/src/agent_workspace_api/__init__.py",
+    "apps/api/src/agent_workspace_api/__main__.py",
+    "apps/api/src/agent_workspace_api/db.py",
+    "apps/api/src/agent_workspace_api/errors.py",
+    "apps/api/src/agent_workspace_api/main.py",
+    "apps/api/src/agent_workspace_api/models.py",
+    "apps/api/src/agent_workspace_api/routes/__init__.py",
+    "apps/api/src/agent_workspace_api/routes/health.py",
+    "apps/api/src/agent_workspace_api/routes/ventures.py",
+    "apps/api/src/agent_workspace_api/schemas.py",
+    "apps/api/src/agent_workspace_api/settings.py",
+    "apps/api/src/app.ts",
+    "apps/api/src/server.ts",
+    "apps/api/test/ci-workflow.test.ts",
+    "apps/api/test/health.test.ts",
+    "apps/api/tests/conftest.py",
+    "apps/api/tests/test_health.py",
+    "apps/api/tests/test_migrations.py",
+    "apps/api/tests/test_persistence.py",
+    "apps/api/tests/test_repo_wiring.py",
+    "apps/api/tests/test_restart.py",
+    "apps/api/tests/test_validation_errors.py",
+    "apps/api/tests/test_ventures_api.py",
+    "apps/api/tsconfig.build.json",
+    "apps/api/tsconfig.json",
+    "apps/api/uv.lock",
+    "compose.yaml",
+    "package-lock.json"
+  ],
+  "chaos_fix_commits": [],
+  "context_files_skipped": [],
+  "cross_task_lifecycle_candidates": [
+    "T-01 and T-02 are connected via depends_on and both touch files under ['agent-workspace/apps/api/src/agent_workspace_api', 'agent-workspace/apps/api/tests']",
+    "T-01 and T-03 are connected via depends_on and both touch files under ['agent-workspace', 'agent-workspace/apps/api', 'agent-workspace/apps/api/tests']",
+    "T-02 and T-03 are connected via depends_on and both touch files under ['agent-workspace/apps/api/tests']"
+  ],
+  "diff_truncated": false,
+  "excluded_diff_lines": 0,
+  "feature_id": "ELA-14",
+  "final_commit": "e1a78854bebf1e04e57f3e24637c0bc4c169b5fd",
+  "included_diff_lines": 6546,
+  "omitted_anchors": [],
+  "review_fix_commits": [],
+  "shared_code_candidates": [
+    "ApiError defined in apps/api/src/agent_workspace_api/errors.py, referenced from apps/api/src/agent_workspace_api/routes/ventures.py outside the owning task's file set",
+    "__init__ defined in apps/api/src/agent_workspace_api/errors.py, referenced from apps/api/tests/test_ventures_api.py outside the owning task's file set",
+    "create_app defined in apps/api/src/agent_workspace_api/main.py, referenced from apps/api/src/agent_workspace_api/__main__.py outside the owning task's file set",
+    "create_db_engine defined in apps/api/src/agent_workspace_api/db.py, referenced from apps/api/src/agent_workspace_api/main.py outside the owning task's file set",
+    "downgrade defined in apps/api/migrations/script.py.mako, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set",
+    "get_session defined in apps/api/src/agent_workspace_api/db.py, referenced from apps/api/tests/test_validation_errors.py outside the owning task's file set",
+    "main defined in apps/api/src/agent_workspace_api/__main__.py, referenced from apps/api/tests/conftest.py outside the owning task's file set",
+    "register_error_handlers defined in apps/api/src/agent_workspace_api/errors.py, referenced from apps/api/src/agent_workspace_api/main.py outside the owning task's file set",
+    "resolve_port defined in apps/api/src/agent_workspace_api/__main__.py, referenced from apps/api/tests/test_health.py outside the owning task's file set",
+    "run_migrations defined in apps/api/migrations/env.py, referenced from apps/api/tests/test_restart.py outside the owning task's file set",
+    "upgrade defined in apps/api/migrations/script.py.mako, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set"
+  ],
+  "task_to_file_mapping": {
+    "T-01": [
+      "agent-workspace/apps/api/pyproject.toml",
+      "agent-workspace/apps/api/uv.lock",
+      "agent-workspace/apps/api/.python-version",
+      "agent-workspace/apps/api/.env.example",
+      "agent-workspace/apps/api/alembic.ini",
+      "agent-workspace/apps/api/migrations/env.py",
+      "agent-workspace/apps/api/migrations/script.py.mako",
+      "agent-workspace/apps/api/migrations/versions/0001_initial_venture_schema.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/__init__.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/settings.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/models.py",
+      "agent-workspace/apps/api/tests/conftest.py",
+      "agent-workspace/apps/api/tests/test_persistence.py",
+      "agent-workspace/apps/api/tests/test_migrations.py",
+      "agent-workspace/compose.yaml",
+      "agent-workspace/.gitignore"
+    ],
+    "T-02": [
+      "agent-workspace/apps/api/src/agent_workspace_api/__main__.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/main.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/db.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/schemas.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/errors.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/routes/__init__.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/routes/health.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/routes/ventures.py",
+      "agent-workspace/apps/api/tests/test_health.py",
+      "agent-workspace/apps/api/tests/test_ventures_api.py",
+      "agent-workspace/apps/api/tests/test_validation_errors.py",
+      "agent-workspace/apps/api/tests/test_restart.py"
+    ],
+    "T-03": [
+      "agent-workspace/apps/api/src/app.ts",
+      "agent-workspace/apps/api/src/server.ts",
+      "agent-workspace/apps/api/test/health.test.ts",
+      "agent-workspace/apps/api/test/ci-workflow.test.ts",
+      "agent-workspace/apps/api/tsconfig.json",
+      "agent-workspace/apps/api/tsconfig.build.json",
+      "agent-workspace/apps/api/.oxlintrc.json",
+      "agent-workspace/apps/api/package.json",
+      "agent-workspace/package-lock.json",
+      "agent-workspace/.github/workflows/ci.yml",
+      "agent-workspace/README.md",
+      "agent-workspace/apps/api/tests/test_repo_wiring.py"
+    ]
+  },
+  "test_files_changed_during_fixes": [],
+  "trigger_reasons": [
+    {
+      "evidence": [
+        "ApiError defined in apps/api/src/agent_workspace_api/errors.py, referenced from apps/api/src/agent_workspace_api/routes/ventures.py outside the owning task's file set",
+        "__init__ defined in apps/api/src/agent_workspace_api/errors.py, referenced from apps/api/tests/test_ventures_api.py outside the owning task's file set",
+        "create_app defined in apps/api/src/agent_workspace_api/main.py, referenced from apps/api/src/agent_workspace_api/__main__.py outside the owning task's file set",
+        "create_db_engine defined in apps/api/src/agent_workspace_api/db.py, referenced from apps/api/src/agent_workspace_api/main.py outside the owning task's file set",
+        "downgrade defined in apps/api/migrations/script.py.mako, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set",
+        "get_session defined in apps/api/src/agent_workspace_api/db.py, referenced from apps/api/tests/test_validation_errors.py outside the owning task's file set",
+        "main defined in apps/api/src/agent_workspace_api/__main__.py, referenced from apps/api/tests/conftest.py outside the owning task's file set",
+        "register_error_handlers defined in apps/api/src/agent_workspace_api/errors.py, referenced from apps/api/src/agent_workspace_api/main.py outside the owning task's file set",
+        "resolve_port defined in apps/api/src/agent_workspace_api/__main__.py, referenced from apps/api/tests/test_health.py outside the owning task's file set",
+        "run_migrations defined in apps/api/migrations/env.py, referenced from apps/api/tests/test_restart.py outside the owning task's file set",
+        "upgrade defined in apps/api/migrations/script.py.mako, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set"
+      ],
+      "type": "shared_code_changed"
+    },
+    {
+      "evidence": [
+        "T-01 and T-02 are connected via depends_on and both touch files under ['agent-workspace/apps/api/src/agent_workspace_api', 'agent-workspace/apps/api/tests']",
+        "T-01 and T-03 are connected via depends_on and both touch files under ['agent-workspace', 'agent-workspace/apps/api', 'agent-workspace/apps/api/tests']",
+        "T-02 and T-03 are connected via depends_on and both touch files under ['agent-workspace/apps/api/tests']"
+      ],
+      "type": "cross_task_lifecycle"
+    },
+    {
+      "evidence": [
+        "cleanup: apps/api/src/agent_workspace_api/main.py",
+        "cleanup: apps/api/tests/conftest.py",
+        "database_state: apps/api/migrations/versions/0001_initial_venture_schema.py",
+        "database_state: apps/api/src/agent_workspace_api/db.py",
+        "database_state: apps/api/src/agent_workspace_api/main.py",
+        "database_state: apps/api/tests/test_migrations.py",
+        "deletion: apps/api/src/agent_workspace_api/models.py",
+        "deletion: apps/api/tests/test_persistence.py",
+        "deletion: apps/api/tests/test_ventures_api.py",
+        "idempotency: apps/api/tests/test_ventures_api.py",
+        "input_validation: apps/api/src/agent_workspace_api/errors.py",
+        "input_validation: apps/api/src/agent_workspace_api/routes/ventures.py",
+        "input_validation: apps/api/src/agent_workspace_api/schemas.py",
+        "input_validation: apps/api/tests/test_validation_errors.py",
+        "secrets: apps/api/src/agent_workspace_api/db.py",
+        "secrets: apps/api/src/agent_workspace_api/settings.py",
+        "secrets: apps/api/tests/conftest.py",
+        "secrets: apps/api/tests/test_health.py",
+        "secrets: apps/api/tests/test_persistence.py",
+        "secrets: apps/api/tests/test_restart.py",
+        "secrets: apps/api/tests/test_validation_errors.py"
+      ],
+      "type": "high_risk_area_changed"
+    },
+    {
+      "evidence": [
+        "cumulative_diff_lines 6546 >= diff_lines_threshold 500"
+      ],
+      "type": "cumulative_diff_lines"
+    }
+  ],
+  "truncated_files": []
+}
