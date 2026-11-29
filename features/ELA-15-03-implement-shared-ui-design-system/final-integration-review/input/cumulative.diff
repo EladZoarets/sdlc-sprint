@@ -1,0 +1,2040 @@
+diff --git a/README.md b/README.md
+index 3046a0e..569875e 100644
+--- a/README.md
++++ b/README.md
+@@ -97,23 +97,38 @@ To override the database URLs, copy `apps/api/.env.example` to `apps/api/.env`.
+ | --- | --- | --- |
+ | `VITE_API_BASE_URL` | `/api` | Base URL the web client uses to reach the API |
+ | `API_PROXY_TARGET` | `http://127.0.0.1:3001` | Dev proxy target for `/api` |
+ 
+ See `apps/web/.env.example` for the same values.
+ 
+ ## Routes
+ 
+ | Path | Page |
+ | --- | --- |
+-| `/` | Dashboard |
++| `/` | Team HQ (agent dashboard) |
+ | `/agents/new` | Create an agent |
+-| `/agents/:id` | Agent details |
++| `/agents/:id` | Agent workspace, Chat tab |
++| `/agents/:id/tasks` | Agent workspace, Tasks tab |
++| `/agents/:id/memory` | Agent workspace, Memory tab |
++| `/agents/:id/settings` | Agent workspace, Settings tab |
++| `/tasks` | Tasks and activity across agents |
++| `/ventures` | Venture workspace |
++
++The screens show sample data from `apps/web/src/fixtures`. Only the API status indicator calls the API, and nothing is saved.
++
++## Design status
++
++The original Agent Workspace mockups were not found (ticket, ticket comments, git history and local folders). Visual fidelity to the source screens is blocked on those assets and is **pending**. The UI keeps the existing styling and adds no new visual design.
++
++To restyle once the designs are available, edit the theme tokens in `apps/web/src/index.css` and the shared components in `apps/web/src/components`.
++
++Follow-up: the API status indicator (`components/api-status.tsx`) hardcodes `bg-green-500` and `bg-red-500` instead of theme tokens.
+ 
+ ## Adding shadcn/ui components
+ 
+ ```bash
+ cd apps/web
+ npx shadcn@latest add <component>
+ ```
+ 
+ ## CI
+ 
+@@ -131,17 +146,18 @@ apps/api
+ │   ├── schemas.py    # request and response models
+ │   ├── errors.py     # error envelope and handlers
+ │   ├── db.py         # engine and session
+ │   └── settings.py   # DATABASE_URL
+ ├── migrations/       # Alembic revisions
+ ├── tests/            # pytest suite
+ ├── package.json      # npm scripts that call uv
+ └── pyproject.toml    # Python dependencies and tool config
+ 
+ apps/web/src
+-├── components/   # layout + shadcn/ui components (ui/)
++├── components/   # layout, shared components and shadcn/ui components (ui/)
+ ├── pages/        # route components
++├── fixtures/     # English sample data
+ ├── lib/          # utilities
+ └── App.tsx       # route definitions
+ 
+ compose.yaml      # local PostgreSQL
+ ```
+diff --git a/apps/web/src/App.tsx b/apps/web/src/App.tsx
+index 4c989db..615844a 100644
+--- a/apps/web/src/App.tsx
++++ b/apps/web/src/App.tsx
+@@ -1,19 +1,32 @@
+ import { Route, Routes } from 'react-router-dom'
+ import { Layout } from '@/components/layout'
++import { AgentChatPage } from '@/pages/agent-chat'
+ import { AgentDetailPage } from '@/pages/agent-detail'
++import { AgentMemoryPage } from '@/pages/agent-memory'
++import { AgentSettingsPage } from '@/pages/agent-settings'
++import { AgentTasksPage } from '@/pages/agent-tasks'
+ import { HomePage } from '@/pages/home'
+ import { NewAgentPage } from '@/pages/new-agent'
+ import { NotFoundPage } from '@/pages/not-found'
++import { TasksPage } from '@/pages/tasks'
++import { VentureWorkspacePage } from '@/pages/venture-workspace'
+ 
+ export default function App() {
+   return (
+     <Routes>
+       <Route element={<Layout />}>
+         <Route index element={<HomePage />} />
+         <Route path="agents/new" element={<NewAgentPage />} />
+-        <Route path="agents/:id" element={<AgentDetailPage />} />
++        <Route path="agents/:id" element={<AgentDetailPage />}>
++          <Route index element={<AgentChatPage />} />
++          <Route path="tasks" element={<AgentTasksPage />} />
++          <Route path="memory" element={<AgentMemoryPage />} />
++          <Route path="settings" element={<AgentSettingsPage />} />
++        </Route>
++        <Route path="tasks" element={<TasksPage />} />
++        <Route path="ventures" element={<VentureWorkspacePage />} />
+         <Route path="*" element={<NotFoundPage />} />
+       </Route>
+     </Routes>
+   )
+ }
+diff --git a/apps/web/src/app.test.tsx b/apps/web/src/app.test.tsx
+index 950179c..b936875 100644
+--- a/apps/web/src/app.test.tsx
++++ b/apps/web/src/app.test.tsx
+@@ -16,29 +16,29 @@ function mockFetch(impl: (...args: Parameters<typeof fetch>) => Promise<Response
+ }
+ 
+ const okResponse = () => new Response(JSON.stringify({ status: 'ok' }))
+ 
+ afterEach(() => {
+   cleanup()
+   vi.unstubAllGlobals()
+ })
+ 
+ describe('shell', () => {
+-  it('test_shell_renders_brand_and_agents_heading', async () => {
++  it('test_shell_renders_brand_team_hq_heading_and_api_online', async () => {
+     mockFetch(async () => okResponse())
+     render(
+       <MemoryRouter>
+         <App />
+       </MemoryRouter>,
+     )
+     expect(screen.getAllByText('Agent Workspace').length).toBeGreaterThan(0)
+-    expect(screen.getByRole('heading', { name: /agents/i })).toBeTruthy()
++    expect(screen.getByRole('heading', { name: 'Team HQ' })).toBeTruthy()
+     await screen.findByText('API online')
+   })
+ })
+ 
+ describe('ApiStatus', () => {
+   it('test_api_status_shows_checking_before_response', async () => {
+     mockFetch(() => new Promise(() => {}))
+     render(<ApiStatus />)
+     expect(screen.getByText('Checking API')).toBeTruthy()
+   })
+diff --git a/apps/web/src/components/agent-avatar.test.tsx b/apps/web/src/components/agent-avatar.test.tsx
+new file mode 100644
+index 0000000..d798b2c
+--- /dev/null
++++ b/apps/web/src/components/agent-avatar.test.tsx
+@@ -0,0 +1,23 @@
++import { cleanup, render } from '@testing-library/react'
++import { afterEach, describe, expect, it } from 'vitest'
++import { AgentAvatar } from '@/components/agent-avatar'
++import { avatarOptions } from '@/fixtures/agents'
++
++afterEach(cleanup)
++
++describe('AgentAvatar', () => {
++  it('test_agent_avatar_renders_for_every_avatar_option', () => {
++    expect(avatarOptions.length).toBeGreaterThan(0)
++    for (const { value } of avatarOptions) {
++      for (const element of [
++        <AgentAvatar key="option" avatar={value} />,
++        <AgentAvatar key="agent" agent={{ name: 'Maya Chen', avatar: value }} size="lg" />,
++      ]) {
++        const { container, unmount } = render(element)
++        if (value === 'initials') expect(container.textContent).toMatch(/^[A-Z]{1,2}$/)
++        else expect(container.querySelector('svg')).toBeTruthy()
++        unmount()
++      }
++    }
++  })
++})
+diff --git a/apps/web/src/components/agent-avatar.tsx b/apps/web/src/components/agent-avatar.tsx
+new file mode 100644
+index 0000000..a1b8d3b
+--- /dev/null
++++ b/apps/web/src/components/agent-avatar.tsx
+@@ -0,0 +1,40 @@
++import { Bot, Compass, Sparkles } from 'lucide-react'
++import type { Agent, Avatar } from '@/fixtures/agents'
++import { cn } from '@/lib/utils'
++
++type Props = ({ agent: Pick<Agent, 'name' | 'avatar'> } | { avatar: Avatar }) & {
++  size?: 'sm' | 'default' | 'lg'
++}
++
++const icons = { bot: Bot, compass: Compass, sparkles: Sparkles }
++
++const sizes = {
++  sm: 'size-8 text-xs',
++  default: 'size-10 text-sm',
++  lg: 'size-14 text-lg',
++}
++
++function initials(name: string) {
++  return name
++    .split(' ')
++    .slice(0, 2)
++    .map((word) => word.charAt(0).toUpperCase())
++    .join('')
++}
++
++export function AgentAvatar(props: Props) {
++  const avatar = 'agent' in props ? props.agent.avatar : props.avatar
++  const name = 'agent' in props ? props.agent.name : 'New Agent'
++  const Icon = avatar === 'initials' ? null : icons[avatar]
++  return (
++    <span
++      aria-hidden="true"
++      className={cn(
++        'inline-flex shrink-0 items-center justify-center rounded-full bg-muted font-medium text-foreground',
++        sizes[props.size ?? 'default'],
++      )}
++    >
++      {Icon ? <Icon className="size-1/2" /> : initials(name)}
++    </span>
++  )
++}
+diff --git a/apps/web/src/components/agent-card.test.tsx b/apps/web/src/components/agent-card.test.tsx
+new file mode 100644
+index 0000000..2852bef
+--- /dev/null
++++ b/apps/web/src/components/agent-card.test.tsx
+@@ -0,0 +1,42 @@
++import { cleanup, render, screen } from '@testing-library/react'
++import { MemoryRouter } from 'react-router-dom'
++import { afterEach, describe, expect, it } from 'vitest'
++import { AgentCard } from '@/components/agent-card'
++import type { Agent } from '@/fixtures/agents'
++
++const agent: Agent = {
++  id: 'agent-under-test',
++  name: 'Robin Vale',
++  role: 'Release Manager',
++  personality: 'Calm and precise',
++  permissions: [],
++  avatar: 'bot',
++  status: 'working',
++  memory: [],
++}
++
++function renderCard() {
++  render(
++    <MemoryRouter>
++      <AgentCard agent={agent} />
++    </MemoryRouter>,
++  )
++}
++
++afterEach(cleanup)
++
++describe('AgentCard', () => {
++  it('test_agent_card_shows_name_role_and_status', () => {
++    renderCard()
++    expect(screen.getByText('Robin Vale')).toBeTruthy()
++    expect(screen.getByText('Release Manager')).toBeTruthy()
++    expect(screen.getByText('Working')).toBeTruthy()
++  })
++
++  it('test_agent_card_links_to_the_agent_workspace', () => {
++    renderCard()
++    expect(screen.getByRole('link', { name: /robin vale/i }).getAttribute('href')).toBe(
++      '/agents/agent-under-test',
++    )
++  })
++})
+diff --git a/apps/web/src/components/agent-card.tsx b/apps/web/src/components/agent-card.tsx
+new file mode 100644
+index 0000000..3e80481
+--- /dev/null
++++ b/apps/web/src/components/agent-card.tsx
+@@ -0,0 +1,25 @@
++import { Link } from 'react-router-dom'
++import { AgentAvatar } from '@/components/agent-avatar'
++import { StatusBadge } from '@/components/status-badge'
++import { Card, CardContent } from '@/components/ui/card'
++import type { Agent } from '@/fixtures/agents'
++
++export function AgentCard({ agent }: { agent: Agent }) {
++  return (
++    <Link
++      to={`/agents/${agent.id}`}
++      className="block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
++    >
++      <Card className="h-full transition-colors hover:bg-accent">
++        <CardContent className="flex items-center gap-3">
++          <AgentAvatar agent={agent} />
++          <div className="min-w-0 flex-1">
++            <div className="font-medium">{agent.name}</div>
++            <div className="text-muted-foreground">{agent.role}</div>
++          </div>
++          <StatusBadge status={agent.status} />
++        </CardContent>
++      </Card>
++    </Link>
++  )
++}
+diff --git a/apps/web/src/components/layout.tsx b/apps/web/src/components/layout.tsx
+index 4975aa2..7ff4792 100644
+--- a/apps/web/src/components/layout.tsx
++++ b/apps/web/src/components/layout.tsx
+@@ -1,26 +1,28 @@
+ import { Menu } from 'lucide-react'
+ import { useState } from 'react'
+ import { NavLink, Outlet } from 'react-router-dom'
+ import { ApiStatus } from '@/components/api-status'
+ import { Button } from '@/components/ui/button'
+ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+ import { cn } from '@/lib/utils'
+ 
+ const links = [
+-  { to: '/', label: 'Dashboard', end: true },
++  { to: '/', label: 'Team HQ', end: true },
++  { to: '/tasks', label: 'Tasks', end: false },
++  { to: '/ventures', label: 'Ventures', end: false },
+   { to: '/agents/new', label: 'New agent', end: false },
+ ]
+ 
+ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+   return (
+-    <nav className="flex flex-col gap-1 md:flex-row md:items-center">
++    <nav aria-label="Main" className="flex flex-col gap-1 md:flex-row md:items-center">
+       {links.map((l) => (
+         <NavLink
+           key={l.to}
+           to={l.to}
+           end={l.end}
+           onClick={onNavigate}
+           className={({ isActive }) =>
+             cn(
+               'rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-accent',
+               isActive ? 'bg-accent text-accent-foreground' : 'text-muted-foreground',
+diff --git a/apps/web/src/components/page-header.test.tsx b/apps/web/src/components/page-header.test.tsx
+new file mode 100644
+index 0000000..54a451c
+--- /dev/null
++++ b/apps/web/src/components/page-header.test.tsx
+@@ -0,0 +1,27 @@
++import { cleanup, render, screen } from '@testing-library/react'
++import { afterEach, describe, expect, it } from 'vitest'
++import { PageHeader } from '@/components/page-header'
++
++afterEach(cleanup)
++
++describe('PageHeader', () => {
++  it('test_page_header_renders_title_as_level_one_heading_with_description_and_actions', () => {
++    render(
++      <PageHeader
++        title="Team HQ"
++        description="Your agents at a glance."
++        actions={<button type="button">New agent</button>}
++      />,
++    )
++    expect(screen.getByRole('heading', { level: 1, name: 'Team HQ' })).toBeTruthy()
++    expect(screen.getByText('Your agents at a glance.')).toBeTruthy()
++    expect(screen.getByRole('button', { name: 'New agent' })).toBeTruthy()
++  })
++
++  it('test_page_header_renders_title_only_when_optional_slots_are_omitted', () => {
++    const { container } = render(<PageHeader title="Tasks" />)
++    expect(screen.getByRole('heading', { level: 1, name: 'Tasks' })).toBeTruthy()
++    expect(container.textContent).toBe('Tasks')
++    expect(container.querySelector('p, button, a')).toBeNull()
++  })
++})
+diff --git a/apps/web/src/components/page-header.tsx b/apps/web/src/components/page-header.tsx
+new file mode 100644
+index 0000000..34247c6
+--- /dev/null
++++ b/apps/web/src/components/page-header.tsx
+@@ -0,0 +1,21 @@
++import type { ReactNode } from 'react'
++
++export function PageHeader({
++  title,
++  description,
++  actions,
++}: {
++  title: string
++  description?: string
++  actions?: ReactNode
++}) {
++  return (
++    <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
++      <div className="space-y-2">
++        <h1 className="text-2xl font-semibold">{title}</h1>
++        {description && <p className="text-muted-foreground">{description}</p>}
++      </div>
++      {actions && <div className="flex items-center gap-2">{actions}</div>}
++    </div>
++  )
++}
+diff --git a/apps/web/src/components/status-badge.test.tsx b/apps/web/src/components/status-badge.test.tsx
+new file mode 100644
+index 0000000..03d8afb
+--- /dev/null
++++ b/apps/web/src/components/status-badge.test.tsx
+@@ -0,0 +1,31 @@
++import { cleanup, render } from '@testing-library/react'
++import { afterEach, describe, expect, it } from 'vitest'
++import { StatusBadge, type Status } from '@/components/status-badge'
++
++const expected: Record<Status, string> = {
++  idle: 'Idle',
++  working: 'Working',
++  offline: 'Offline',
++  queued: 'Queued',
++  in_progress: 'In progress',
++  blocked: 'Blocked',
++  done: 'Done',
++  pending: 'Pending',
++  awaiting_approval: 'Awaiting approval',
++  approved: 'Approved',
++  rejected: 'Rejected',
++  failed: 'Failed',
++  cancelled: 'Cancelled',
++}
++
++afterEach(cleanup)
++
++describe('StatusBadge', () => {
++  it('test_status_badge_renders_english_label_for_every_status', () => {
++    for (const [status, label] of Object.entries(expected)) {
++      const { container, unmount } = render(<StatusBadge status={status as Status} />)
++      expect(container.textContent).toBe(label)
++      unmount()
++    }
++  })
++})
+diff --git a/apps/web/src/components/status-badge.tsx b/apps/web/src/components/status-badge.tsx
+new file mode 100644
+index 0000000..595857f
+--- /dev/null
++++ b/apps/web/src/components/status-badge.tsx
+@@ -0,0 +1,30 @@
++import type { ComponentProps } from 'react'
++import { Badge } from '@/components/ui/badge'
++import type { AgentStatus } from '@/fixtures/agents'
++import type { TaskStatus } from '@/fixtures/tasks'
++import type { StageStatus } from '@/fixtures/venture'
++
++export type Status = AgentStatus | TaskStatus | StageStatus
++
++type Variant = ComponentProps<typeof Badge>['variant']
++
++const statuses: Record<Status, { label: string; variant: Variant }> = {
++  idle: { label: 'Idle', variant: 'outline' },
++  working: { label: 'Working', variant: 'default' },
++  offline: { label: 'Offline', variant: 'secondary' },
++  queued: { label: 'Queued', variant: 'outline' },
++  in_progress: { label: 'In progress', variant: 'default' },
++  blocked: { label: 'Blocked', variant: 'destructive' },
++  done: { label: 'Done', variant: 'secondary' },
++  pending: { label: 'Pending', variant: 'outline' },
++  awaiting_approval: { label: 'Awaiting approval', variant: 'default' },
++  approved: { label: 'Approved', variant: 'secondary' },
++  rejected: { label: 'Rejected', variant: 'destructive' },
++  failed: { label: 'Failed', variant: 'destructive' },
++  cancelled: { label: 'Cancelled', variant: 'outline' },
++}
++
++export function StatusBadge({ status }: { status: Status }) {
++  const { label, variant } = statuses[status]
++  return <Badge variant={variant}>{label}</Badge>
++}
+diff --git a/apps/web/src/components/task-list.test.tsx b/apps/web/src/components/task-list.test.tsx
+new file mode 100644
+index 0000000..c02a5de
+--- /dev/null
++++ b/apps/web/src/components/task-list.test.tsx
+@@ -0,0 +1,37 @@
++import { cleanup, render, screen } from '@testing-library/react'
++import { MemoryRouter } from 'react-router-dom'
++import { afterEach, describe, expect, it } from 'vitest'
++import { TaskList } from '@/components/task-list'
++import type { Task } from '@/fixtures/tasks'
++
++const rows: Task[] = [
++  { id: 'a', agentId: 'x', title: 'Draft the release notes', status: 'queued' },
++  { id: 'b', agentId: 'x', title: 'Review the open pull request', status: 'done' },
++]
++
++function renderList(tasks: Task[]) {
++  render(
++    <MemoryRouter>
++      <TaskList tasks={tasks} emptyMessage="Nothing to do yet." />
++    </MemoryRouter>,
++  )
++}
++
++afterEach(cleanup)
++
++describe('TaskList', () => {
++  it('test_task_list_renders_one_row_per_task_with_status', () => {
++    renderList(rows)
++    expect(screen.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
++      'Draft the release notesQueued',
++      'Review the open pull requestDone',
++    ])
++    expect(screen.queryByText('Nothing to do yet.')).toBeNull()
++  })
++
++  it('test_task_list_shows_empty_message_for_no_tasks', () => {
++    renderList([])
++    expect(screen.getByText('Nothing to do yet.')).toBeTruthy()
++    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
++  })
++})
+diff --git a/apps/web/src/components/task-list.tsx b/apps/web/src/components/task-list.tsx
+new file mode 100644
+index 0000000..eb9bb7e
+--- /dev/null
++++ b/apps/web/src/components/task-list.tsx
+@@ -0,0 +1,37 @@
++import { Link } from 'react-router-dom'
++import { StatusBadge } from '@/components/status-badge'
++import { getAgent } from '@/fixtures/agents'
++import type { Task } from '@/fixtures/tasks'
++
++export function TaskList({
++  tasks,
++  emptyMessage,
++  showAgent = false,
++}: {
++  tasks: Task[]
++  emptyMessage: string
++  showAgent?: boolean
++}) {
++  if (tasks.length === 0) return <p className="text-muted-foreground">{emptyMessage}</p>
++
++  return (
++    <ul className="divide-y rounded-xl border">
++      {tasks.map((task) => {
++        const agent = showAgent ? getAgent(task.agentId) : undefined
++        return (
++          <li key={task.id} className="flex items-center justify-between gap-3 p-3">
++            <div className="min-w-0">
++              <div className="text-sm font-medium">{task.title}</div>
++              {agent && (
++                <Link to={`/agents/${agent.id}`} className="text-sm text-primary underline">
++                  {agent.name}
++                </Link>
++              )}
++            </div>
++            <StatusBadge status={task.status} />
++          </li>
++        )
++      })}
++    </ul>
++  )
++}
+diff --git a/apps/web/src/components/ui/badge.tsx b/apps/web/src/components/ui/badge.tsx
+new file mode 100644
+index 0000000..6bc28c3
+--- /dev/null
++++ b/apps/web/src/components/ui/badge.tsx
+@@ -0,0 +1,51 @@
++import { mergeProps } from "@base-ui/react/merge-props"
++import { useRender } from "@base-ui/react/use-render"
++import { cva, type VariantProps } from "class-variance-authority"
++import { cn } from "cn"
++
++const badgeVariants = cva(
++  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
++  {
++    variants: {
++      variant: {
++        default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
++        secondary:
++          "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
++        destructive:
++          "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
++        outline:
++          "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
++        ghost:
++          "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
++        link: "text-primary underline-offset-4 hover:underline",
++      },
++    },
++    defaultVariants: {
++      variant: "default",
++    },
++  }
++)
++
++function Badge({
++  className,
++  variant = "default",
++  render,
++  ...props
++}: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
++  return useRender({
++    defaultTagName: "span",
++    props: mergeProps<"span">(
++      {
++        className: cn(badgeVariants({ variant }), className),
++      },
++      props
++    ),
++    render,
++    state: {
++      slot: "badge",
++      variant,
++    },
++  })
++}
++
++export { Badge, badgeVariants }
+diff --git a/apps/web/src/components/ui/card.tsx b/apps/web/src/components/ui/card.tsx
+new file mode 100644
+index 0000000..cf02f48
+--- /dev/null
++++ b/apps/web/src/components/ui/card.tsx
+@@ -0,0 +1,102 @@
++import * as React from "react"
++import { cn } from "cn"
++
++function Card({
++  className,
++  size = "default",
++  ...props
++}: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
++  return (
++    <div
++      data-slot="card"
++      data-size={size}
++      className={cn(
++        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-1 ring-foreground/10 [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
++        className
++      )}
++      {...props}
++    />
++  )
++}
++
++function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
++  return (
++    <div
++      data-slot="card-header"
++      className={cn(
++        "group/card-header @container/card-header grid auto-rows-min items-start gap-1 rounded-t-xl px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)",
++        className
++      )}
++      {...props}
++    />
++  )
++}
++
++function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
++  return (
++    <div
++      data-slot="card-title"
++      className={cn(
++        "font-heading text-base leading-snug font-medium group-data-[size=sm]/card:text-sm",
++        className
++      )}
++      {...props}
++    />
++  )
++}
++
++function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
++  return (
++    <div
++      data-slot="card-description"
++      className={cn("text-sm text-muted-foreground", className)}
++      {...props}
++    />
++  )
++}
++
++function CardAction({ className, ...props }: React.ComponentProps<"div">) {
++  return (
++    <div
++      data-slot="card-action"
++      className={cn(
++        "col-start-2 row-span-2 row-start-1 self-start justify-self-end",
++        className
++      )}
++      {...props}
++    />
++  )
++}
++
++function CardContent({ className, ...props }: React.ComponentProps<"div">) {
++  return (
++    <div
++      data-slot="card-content"
++      className={cn("px-(--card-spacing)", className)}
++      {...props}
++    />
++  )
++}
++
++function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
++  return (
++    <div
++      data-slot="card-footer"
++      className={cn(
++        "flex items-center rounded-b-xl border-t bg-muted/50 p-(--card-spacing)",
++        className
++      )}
++      {...props}
++    />
++  )
++}
++
++export {
++  Card,
++  CardHeader,
++  CardFooter,
++  CardTitle,
++  CardAction,
++  CardDescription,
++  CardContent,
++}
+diff --git a/apps/web/src/components/ui/input.tsx b/apps/web/src/components/ui/input.tsx
+new file mode 100644
+index 0000000..7c4ab5a
+--- /dev/null
++++ b/apps/web/src/components/ui/input.tsx
+@@ -0,0 +1,19 @@
++import * as React from "react"
++import { Input as InputPrimitive } from "@base-ui/react/input"
++import { cn } from "cn"
++
++function Input({ className, type, ...props }: React.ComponentProps<"input">) {
++  return (
++    <InputPrimitive
++      type={type}
++      data-slot="input"
++      className={cn(
++        "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
++        className
++      )}
++      {...props}
++    />
++  )
++}
++
++export { Input }
+diff --git a/apps/web/src/components/ui/label.tsx b/apps/web/src/components/ui/label.tsx
+new file mode 100644
+index 0000000..8b230f5
+--- /dev/null
++++ b/apps/web/src/components/ui/label.tsx
+@@ -0,0 +1,17 @@
++import * as React from "react"
++import { cn } from "cn"
++
++function Label({ className, ...props }: React.ComponentProps<"label">) {
++  return (
++    <label
++      data-slot="label"
++      className={cn(
++        "flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
++        className
++      )}
++      {...props}
++    />
++  )
++}
++
++export { Label }
+diff --git a/apps/web/src/components/ui/textarea.tsx b/apps/web/src/components/ui/textarea.tsx
+new file mode 100644
+index 0000000..5141de7
+--- /dev/null
++++ b/apps/web/src/components/ui/textarea.tsx
+@@ -0,0 +1,17 @@
++import * as React from "react"
++import { cn } from "cn"
++
++function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
++  return (
++    <textarea
++      data-slot="textarea"
++      className={cn(
++        "flex field-sizing-content min-h-16 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
++        className
++      )}
++      {...props}
++    />
++  )
++}
++
++export { Textarea }
+diff --git a/apps/web/src/fixtures/agents.ts b/apps/web/src/fixtures/agents.ts
+new file mode 100644
+index 0000000..861babd
+--- /dev/null
++++ b/apps/web/src/fixtures/agents.ts
+@@ -0,0 +1,124 @@
++export type AgentStatus = 'idle' | 'working' | 'offline'
++
++export type Avatar = 'initials' | 'bot' | 'compass' | 'sparkles'
++
++export type Agent = {
++  id: string
++  name: string
++  role: string
++  personality: string
++  permissions: string[]
++  avatar: Avatar
++  status: AgentStatus
++  memory: { id: string; title: string; detail: string }[]
++}
++
++export type ChatMessage = {
++  id: string
++  agentId: string
++  author: 'user' | 'agent'
++  text: string
++}
++
++export const roleOptions = ['Product Manager', 'Software Architect', 'Developer', 'QA Engineer']
++
++export const personalityOptions = [
++  'Concise and direct',
++  'Curious and thorough',
++  'Calm and methodical',
++]
++
++export const permissionOptions = [
++  'Read the repository',
++  'Open pull requests',
++  'Run tests',
++  'Deploy to staging',
++]
++
++export const avatarOptions: { value: Avatar; label: string }[] = [
++  { value: 'initials', label: 'Initials' },
++  { value: 'bot', label: 'Robot' },
++  { value: 'compass', label: 'Compass' },
++  { value: 'sparkles', label: 'Sparkles' },
++]
++
++export const agents: Agent[] = [
++  {
++    id: 'maya',
++    name: 'Maya Chen',
++    role: 'Product Manager',
++    personality: 'Curious and thorough',
++    permissions: ['Read the repository'],
++    avatar: 'compass',
++    status: 'working',
++    memory: [
++      {
++        id: 'maya-audience',
++        title: 'Target audience',
++        detail: 'The first release is for small teams that run their own support inbox.',
++      },
++      {
++        id: 'maya-scope',
++        title: 'Scope decision',
++        detail: 'Billing is out of scope until the pilot ends.',
++      },
++    ],
++  },
++  {
++    id: 'theo',
++    name: 'Theo Park',
++    role: 'Developer',
++    personality: 'Concise and direct',
++    permissions: ['Read the repository', 'Open pull requests', 'Run tests'],
++    avatar: 'bot',
++    status: 'idle',
++    memory: [
++      {
++        id: 'theo-conventions',
++        title: 'Repository conventions',
++        detail: 'Every change ships with tests and goes through a pull request.',
++      },
++    ],
++  },
++  {
++    id: 'iris',
++    name: 'Iris Novak',
++    role: 'QA Engineer',
++    personality: 'Calm and methodical',
++    permissions: ['Read the repository', 'Run tests'],
++    avatar: 'initials',
++    status: 'offline',
++    memory: [],
++  },
++]
++
++export const chatMessages: ChatMessage[] = [
++  {
++    id: 'maya-1',
++    agentId: 'maya',
++    author: 'user',
++    text: 'Can you summarize the research for the support inbox idea?',
++  },
++  {
++    id: 'maya-2',
++    agentId: 'maya',
++    author: 'agent',
++    text: 'Small teams lose track of who is replying. A shared owner field solves most of it.',
++  },
++  {
++    id: 'theo-1',
++    agentId: 'theo',
++    author: 'user',
++    text: 'What is left before the inbox list is ready for review?',
++  },
++  {
++    id: 'theo-2',
++    agentId: 'theo',
++    author: 'agent',
++    text: 'Pagination and its tests. I will open the pull request after that.',
++  },
++]
++
++export function getAgent(id: string): Agent | undefined {
++  return agents.find((agent) => agent.id === id)
++}
+diff --git a/apps/web/src/fixtures/fixtures.test.ts b/apps/web/src/fixtures/fixtures.test.ts
+new file mode 100644
+index 0000000..0b984d2
+--- /dev/null
++++ b/apps/web/src/fixtures/fixtures.test.ts
+@@ -0,0 +1,60 @@
++import { describe, expect, it } from 'vitest'
++import * as agentFixtures from '@/fixtures/agents'
++import * as taskFixtures from '@/fixtures/tasks'
++import * as ventureFixtures from '@/fixtures/venture'
++
++const { agents, chatMessages, getAgent } = agentFixtures
++const { activity, tasks } = taskFixtures
++
++function collectStrings(value: unknown): string[] {
++  if (typeof value === 'string') return [value]
++  if (typeof value !== 'object' || value === null) return []
++  return Object.values(value).flatMap(collectStrings)
++}
++
++const fixtureStrings = [agentFixtures, taskFixtures, ventureFixtures].flatMap((module) =>
++  collectStrings({ ...module }),
++)
++
++const rtlCharacters = /[֐-ࣿיִ-﷿ﹰ-﻿]/
++
++describe('fixtures', () => {
++  it('test_all_fixture_strings_are_non_empty', () => {
++    expect(fixtureStrings.length).toBeGreaterThan(0)
++    expect(fixtureStrings.filter((text) => text.trim() === '')).toEqual([])
++  })
++
++  it('test_all_fixture_strings_contain_no_rtl_characters', () => {
++    expect(fixtureStrings.length).toBeGreaterThan(0)
++    expect(fixtureStrings.filter((text) => rtlCharacters.test(text))).toEqual([])
++  })
++
++  it('test_get_agent_returns_matching_agent_or_undefined', () => {
++    expect(agents.length).toBeGreaterThan(0)
++    for (const agent of agents) expect(getAgent(agent.id)).toBe(agent)
++    for (const id of ['unknown', '', 'new']) expect(getAgent(id)).toBeUndefined()
++  })
++
++  it('test_fixture_references_are_consistent', () => {
++    expect(tasks.length).toBeGreaterThan(0)
++    for (const { agentId } of [...tasks, ...activity, ...chatMessages]) {
++      expect(getAgent(agentId)?.id).toBe(agentId)
++    }
++    expect(agents.map((agent) => agent.id)).not.toContain('new')
++    expect(ventureFixtures.venture.stages.map((stage) => stage.kind)).toEqual([
++      'research',
++      'prd',
++      'architecture',
++      'sdlc_run',
++      'staging',
++      'change_request',
++    ])
++  })
++
++  it('test_fixtures_include_an_agent_with_no_tasks_and_no_memory', () => {
++    const idle = agents.filter(
++      (agent) => agent.memory.length === 0 && !tasks.some((task) => task.agentId === agent.id),
++    )
++    expect(idle.length).toBeGreaterThan(0)
++  })
++})
+diff --git a/apps/web/src/fixtures/tasks.ts b/apps/web/src/fixtures/tasks.ts
+new file mode 100644
+index 0000000..db8dd90
+--- /dev/null
++++ b/apps/web/src/fixtures/tasks.ts
+@@ -0,0 +1,43 @@
++export type TaskStatus = 'queued' | 'in_progress' | 'blocked' | 'done'
++
++export type Task = {
++  id: string
++  agentId: string
++  title: string
++  status: TaskStatus
++}
++
++export type ActivityEvent = {
++  id: string
++  agentId: string
++  time: string
++  message: string
++}
++
++export const tasks: Task[] = [
++  { id: 'task-1', agentId: 'maya', title: 'Summarize customer interviews', status: 'done' },
++  { id: 'task-2', agentId: 'maya', title: 'Draft the product requirements', status: 'in_progress' },
++  { id: 'task-3', agentId: 'theo', title: 'Build the inbox list view', status: 'queued' },
++  { id: 'task-4', agentId: 'theo', title: 'Connect the staging database', status: 'blocked' },
++]
++
++export const activity: ActivityEvent[] = [
++  {
++    id: 'activity-1',
++    agentId: 'maya',
++    time: '2026-11-24 09:15',
++    message: 'Maya Chen finished the interview summary.',
++  },
++  {
++    id: 'activity-2',
++    agentId: 'maya',
++    time: '2026-11-24 11:40',
++    message: 'Maya Chen started the product requirements.',
++  },
++  {
++    id: 'activity-3',
++    agentId: 'theo',
++    time: '2026-11-25 14:05',
++    message: 'Theo Park reported a blocker on the staging database.',
++  },
++]
+diff --git a/apps/web/src/fixtures/venture.ts b/apps/web/src/fixtures/venture.ts
+new file mode 100644
+index 0000000..970df16
+--- /dev/null
++++ b/apps/web/src/fixtures/venture.ts
+@@ -0,0 +1,84 @@
++export type StageKind =
++  | 'research'
++  | 'prd'
++  | 'architecture'
++  | 'sdlc_run'
++  | 'staging'
++  | 'change_request'
++
++export type StageStatus =
++  | 'pending'
++  | 'in_progress'
++  | 'awaiting_approval'
++  | 'approved'
++  | 'rejected'
++  | 'failed'
++  | 'cancelled'
++
++export type Venture = {
++  id: string
++  name: string
++  description: string
++  stages: { kind: StageKind; title: string; status: StageStatus }[]
++  artifacts: { id: string; stage: StageKind; title: string; summary: string }[]
++  approvals: {
++    id: string
++    stage: StageKind
++    title: string
++    status: 'pending' | 'approved' | 'rejected'
++  }[]
++  executionLog: { id: string; time: string; message: string }[]
++}
++
++export const venture: Venture = {
++  id: 'shared-inbox',
++  name: 'Shared Support Inbox',
++  description: 'A shared inbox that shows small teams who is replying to each customer.',
++  stages: [
++    { kind: 'research', title: 'Research', status: 'approved' },
++    { kind: 'prd', title: 'Product requirements', status: 'approved' },
++    { kind: 'architecture', title: 'Architecture', status: 'awaiting_approval' },
++    { kind: 'sdlc_run', title: 'SDLC run', status: 'pending' },
++    { kind: 'staging', title: 'Staging', status: 'pending' },
++    { kind: 'change_request', title: 'Change request', status: 'pending' },
++  ],
++  artifacts: [
++    {
++      id: 'artifact-research',
++      stage: 'research',
++      title: 'Research report',
++      summary: 'Interview findings and a comparison of existing tools.',
++    },
++    {
++      id: 'artifact-prd',
++      stage: 'prd',
++      title: 'Requirements document',
++      summary: 'User stories and acceptance criteria for the pilot.',
++    },
++    {
++      id: 'artifact-architecture',
++      stage: 'architecture',
++      title: 'Architecture proposal',
++      summary: 'Services, data model and deployment plan.',
++    },
++  ],
++  approvals: [
++    {
++      id: 'approval-prd',
++      stage: 'prd',
++      title: 'Approve the product requirements',
++      status: 'approved',
++    },
++    {
++      id: 'approval-architecture',
++      stage: 'architecture',
++      title: 'Approve the architecture proposal',
++      status: 'pending',
++    },
++  ],
++  executionLog: [
++    { id: 'log-1', time: '2026-11-23 10:00', message: 'Research stage completed.' },
++    { id: 'log-2', time: '2026-11-24 16:30', message: 'Product requirements approved.' },
++    { id: 'log-3', time: '2026-11-25 09:20', message: 'Architecture proposal is waiting for approval.' },
++  ],
++}
+diff --git a/apps/web/src/pages/agent-chat.tsx b/apps/web/src/pages/agent-chat.tsx
+new file mode 100644
+index 0000000..de692a1
+--- /dev/null
++++ b/apps/web/src/pages/agent-chat.tsx
+@@ -0,0 +1,40 @@
++import { useOutletContext } from 'react-router-dom'
++import { Button } from '@/components/ui/button'
++import { Input } from '@/components/ui/input'
++import { chatMessages, type Agent } from '@/fixtures/agents'
++import { cn } from '@/lib/utils'
++
++export function AgentChatPage() {
++  const { agent } = useOutletContext<{ agent: Agent }>()
++  const messages = chatMessages.filter((message) => message.agentId === agent.id)
++
++  return (
++    <section aria-label="Chat" className="space-y-4">
++      {messages.length === 0 ? (
++        <p className="text-muted-foreground">No messages yet.</p>
++      ) : (
++        <ul className="space-y-3">
++          {messages.map((message) => (
++            <li
++              key={message.id}
++              className={cn(
++                'max-w-prose rounded-xl border p-3 text-sm',
++                message.author === 'user' ? 'ml-auto bg-muted' : 'bg-card',
++              )}
++            >
++              <div className="font-medium">{message.author === 'user' ? 'You' : agent.name}</div>
++              <p>{message.text}</p>
++            </li>
++          ))}
++        </ul>
++      )}
++      <div className="space-y-2">
++        <div className="flex gap-2">
++          <Input aria-label="Message" placeholder="Write a message" disabled />
++          <Button disabled>Send</Button>
++        </div>
++        <p className="text-sm text-muted-foreground">Chat is not connected yet.</p>
++      </div>
++    </section>
++  )
++}
+diff --git a/apps/web/src/pages/agent-detail.tsx b/apps/web/src/pages/agent-detail.tsx
+index 83b0449..d751ca1 100644
+--- a/apps/web/src/pages/agent-detail.tsx
++++ b/apps/web/src/pages/agent-detail.tsx
+@@ -1,11 +1,62 @@
+-import { useParams } from 'react-router-dom'
++import { Link, NavLink, Outlet, useParams } from 'react-router-dom'
++import { AgentAvatar } from '@/components/agent-avatar'
++import { PageHeader } from '@/components/page-header'
++import { StatusBadge } from '@/components/status-badge'
++import { getAgent } from '@/fixtures/agents'
++import { cn } from '@/lib/utils'
++
++const tabs = [
++  { to: '.', label: 'Chat', end: true },
++  { to: 'tasks', label: 'Tasks', end: false },
++  { to: 'memory', label: 'Memory', end: false },
++  { to: 'settings', label: 'Settings', end: false },
++]
+ 
+ export function AgentDetailPage() {
+-  const { id } = useParams<{ id: string }>()
++  const { id = '' } = useParams<{ id: string }>()
++  const agent = getAgent(id)
++
++  if (!agent) {
++    return (
++      <section className="space-y-2">
++        <PageHeader title="Agent not found" />
++        <Link to="/" className="text-primary underline">
++          Back to Team HQ
++        </Link>
++      </section>
++    )
++  }
++
+   return (
+-    <section className="space-y-2">
+-      <h1 className="text-2xl font-semibold">Agent {id}</h1>
+-      <p className="text-muted-foreground">Agent details go here.</p>
++    <section className="space-y-6">
++      <div className="flex items-start gap-4">
++        <AgentAvatar agent={agent} size="lg" />
++        <div className="min-w-0 flex-1">
++          <PageHeader
++            title={agent.name}
++            description={agent.role}
++            actions={<StatusBadge status={agent.status} />}
++          />
++        </div>
++      </div>
++      <nav aria-label="Agent workspace sections" className="flex gap-1 overflow-x-auto border-b pb-2">
++        {tabs.map((tab) => (
++          <NavLink
++            key={tab.label}
++            to={tab.to}
++            end={tab.end}
++            className={({ isActive }) =>
++              cn(
++                'rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-accent',
++                isActive ? 'bg-accent text-accent-foreground' : 'text-muted-foreground',
++              )
++            }
++          >
++            {tab.label}
++          </NavLink>
++        ))}
++      </nav>
++      <Outlet context={{ agent }} />
+     </section>
+   )
+ }
+diff --git a/apps/web/src/pages/agent-memory.tsx b/apps/web/src/pages/agent-memory.tsx
+new file mode 100644
+index 0000000..de8fac2
+--- /dev/null
++++ b/apps/web/src/pages/agent-memory.tsx
+@@ -0,0 +1,21 @@
++import { useOutletContext } from 'react-router-dom'
++import type { Agent } from '@/fixtures/agents'
++
++export function AgentMemoryPage() {
++  const { agent } = useOutletContext<{ agent: Agent }>()
++
++  if (agent.memory.length === 0) {
++    return <p className="text-muted-foreground">No memory entries yet.</p>
++  }
++
++  return (
++    <ul className="divide-y rounded-xl border">
++      {agent.memory.map((entry) => (
++        <li key={entry.id} className="space-y-1 p-3 text-sm">
++          <div className="font-medium">{entry.title}</div>
++          <p className="text-muted-foreground">{entry.detail}</p>
++        </li>
++      ))}
++    </ul>
++  )
++}
+diff --git a/apps/web/src/pages/agent-settings.tsx b/apps/web/src/pages/agent-settings.tsx
+new file mode 100644
+index 0000000..dde6420
+--- /dev/null
++++ b/apps/web/src/pages/agent-settings.tsx
+@@ -0,0 +1,31 @@
++import { useOutletContext } from 'react-router-dom'
++import type { Agent } from '@/fixtures/agents'
++
++export function AgentSettingsPage() {
++  const { agent } = useOutletContext<{ agent: Agent }>()
++
++  return (
++    <section aria-label="Settings">
++      <dl className="space-y-4 text-sm">
++        <div>
++          <dt className="font-medium">Role</dt>
++          <dd className="text-muted-foreground">{agent.role}</dd>
++        </div>
++        <div>
++          <dt className="font-medium">Personality</dt>
++          <dd className="text-muted-foreground">{agent.personality}</dd>
++        </div>
++        <div>
++          <dt className="font-medium">Permissions</dt>
++          <dd className="text-muted-foreground">
++            <ul className="list-inside list-disc">
++              {agent.permissions.map((permission) => (
++                <li key={permission}>{permission}</li>
++              ))}
++            </ul>
++          </dd>
++        </div>
++      </dl>
++    </section>
++  )
++}
+diff --git a/apps/web/src/pages/agent-tasks.tsx b/apps/web/src/pages/agent-tasks.tsx
+new file mode 100644
+index 0000000..8ff87c7
+--- /dev/null
++++ b/apps/web/src/pages/agent-tasks.tsx
+@@ -0,0 +1,15 @@
++import { useOutletContext } from 'react-router-dom'
++import { TaskList } from '@/components/task-list'
++import type { Agent } from '@/fixtures/agents'
++import { tasks } from '@/fixtures/tasks'
++
++export function AgentTasksPage() {
++  const { agent } = useOutletContext<{ agent: Agent }>()
++
++  return (
++    <TaskList
++      tasks={tasks.filter((task) => task.agentId === agent.id)}
++      emptyMessage="No tasks for this agent yet."
++    />
++  )
++}
+diff --git a/apps/web/src/pages/home.tsx b/apps/web/src/pages/home.tsx
+index c87a01e..8a06b13 100644
+--- a/apps/web/src/pages/home.tsx
++++ b/apps/web/src/pages/home.tsx
+@@ -1,14 +1,32 @@
+ import { Link } from 'react-router-dom'
++import { AgentCard } from '@/components/agent-card'
++import { PageHeader } from '@/components/page-header'
+ import { Button } from '@/components/ui/button'
++import { agents } from '@/fixtures/agents'
+ 
+ export function HomePage() {
+   return (
+-    <section className="space-y-4">
+-      <h1 className="text-2xl font-semibold">Agents</h1>
+-      <p className="text-muted-foreground">No agents yet. Create your first one to get started.</p>
+-      <Button render={<Link to="/agents/new" />} nativeButton={false}>
+-        New agent
+-      </Button>
++    <section className="space-y-6">
++      <PageHeader
++        title="Team HQ"
++        description="Your agents and what they are doing."
++        actions={
++          <Button render={<Link to="/agents/new" />} nativeButton={false}>
++            New agent
++          </Button>
++        }
++      />
++      {agents.length === 0 ? (
++        <p className="text-muted-foreground">
++          No agents yet. Create your first one to get started.
++        </p>
++      ) : (
++        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
++          {agents.map((agent) => (
++            <AgentCard key={agent.id} agent={agent} />
++          ))}
++        </div>
++      )}
+     </section>
+   )
+ }
+diff --git a/apps/web/src/pages/new-agent.tsx b/apps/web/src/pages/new-agent.tsx
+index f635267..3423205 100644
+--- a/apps/web/src/pages/new-agent.tsx
++++ b/apps/web/src/pages/new-agent.tsx
+@@ -1,8 +1,78 @@
++import { AgentAvatar } from '@/components/agent-avatar'
++import { PageHeader } from '@/components/page-header'
++import { Button } from '@/components/ui/button'
++import { Label } from '@/components/ui/label'
++import { Textarea } from '@/components/ui/textarea'
++import { avatarOptions, permissionOptions, roleOptions } from '@/fixtures/agents'
++
+ export function NewAgentPage() {
+   return (
+-    <section className="space-y-2">
+-      <h1 className="text-2xl font-semibold">New agent</h1>
+-      <p className="text-muted-foreground">Agent creation form goes here.</p>
++    <section className="space-y-6">
++      <PageHeader title="Create agent" description="Describe the agent you want on your team." />
++      <form
++        aria-label="Create agent"
++        className="max-w-xl space-y-6"
++        onSubmit={(event) => event.preventDefault()}
++      >
++        <div className="space-y-2">
++          <Label htmlFor="agent-role">Role</Label>
++          <select
++            id="agent-role"
++            name="role"
++            className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
++          >
++            {roleOptions.map((role) => (
++              <option key={role}>{role}</option>
++            ))}
++          </select>
++        </div>
++
++        <div className="space-y-2">
++          <Label htmlFor="agent-personality">Personality</Label>
++          <Textarea id="agent-personality" name="personality" />
++        </div>
++
++        <fieldset className="space-y-2">
++          <legend className="mb-2 text-sm font-medium">Permissions</legend>
++          {permissionOptions.map((permission) => (
++            <Label key={permission} className="font-normal">
++              <input
++                type="checkbox"
++                name="permissions"
++                value={permission}
++                className="size-4 accent-primary"
++              />
++              {permission}
++            </Label>
++          ))}
++        </fieldset>
++
++        <fieldset>
++          <legend className="mb-2 text-sm font-medium">Avatar</legend>
++          <div className="flex flex-wrap gap-4">
++            {avatarOptions.map(({ value, label }, index) => (
++              <Label key={value} className="font-normal">
++                <input
++                  type="radio"
++                  name="avatar"
++                  value={value}
++                  defaultChecked={index === 0}
++                  className="size-4 accent-primary"
++                />
++                <AgentAvatar avatar={value} />
++                {label}
++              </Label>
++            ))}
++          </div>
++        </fieldset>
++
++        <div className="space-y-2">
++          <Button type="submit" disabled>
++            Create agent
++          </Button>
++          <p className="text-sm text-muted-foreground">Saving agents is not available yet.</p>
++        </div>
++      </form>
+     </section>
+   )
+ }
+diff --git a/apps/web/src/pages/not-found.tsx b/apps/web/src/pages/not-found.tsx
+index 22ea8a8..0b9c16a 100644
+--- a/apps/web/src/pages/not-found.tsx
++++ b/apps/web/src/pages/not-found.tsx
+@@ -1,10 +1,11 @@
+ import { Link } from 'react-router-dom'
++import { PageHeader } from '@/components/page-header'
+ 
+ export function NotFoundPage() {
+   return (
+     <section className="space-y-2">
+-      <h1 className="text-2xl font-semibold">Page not found</h1>
++      <PageHeader title="Page not found" />
+       <Link to="/" className="text-primary underline">Back to dashboard</Link>
+     </section>
+   )
+ }
+diff --git a/apps/web/src/pages/tasks.tsx b/apps/web/src/pages/tasks.tsx
+new file mode 100644
+index 0000000..941ea3b
+--- /dev/null
++++ b/apps/web/src/pages/tasks.tsx
+@@ -0,0 +1,25 @@
++import { PageHeader } from '@/components/page-header'
++import { TaskList } from '@/components/task-list'
++import { activity, tasks } from '@/fixtures/tasks'
++
++export function TasksPage() {
++  return (
++    <div className="space-y-6">
++      <PageHeader title="Tasks" description="Work in progress across all agents." />
++      <TaskList tasks={tasks} emptyMessage="No tasks yet." showAgent />
++      <section aria-labelledby="activity-heading" className="space-y-3">
++        <h2 id="activity-heading" className="text-lg font-semibold">
++          Activity
++        </h2>
++        <ul className="divide-y rounded-xl border">
++          {activity.map((event) => (
++            <li key={event.id} className="space-y-1 p-3 text-sm">
++              <div>{event.message}</div>
++              <div className="text-muted-foreground">{event.time}</div>
++            </li>
++          ))}
++        </ul>
++      </section>
++    </div>
++  )
++}
+diff --git a/apps/web/src/pages/venture-workspace.tsx b/apps/web/src/pages/venture-workspace.tsx
+new file mode 100644
+index 0000000..a24c348
+--- /dev/null
++++ b/apps/web/src/pages/venture-workspace.tsx
+@@ -0,0 +1,88 @@
++import { useId, type ReactNode } from 'react'
++import { PageHeader } from '@/components/page-header'
++import { StatusBadge } from '@/components/status-badge'
++import { Button } from '@/components/ui/button'
++import { Label } from '@/components/ui/label'
++import { Textarea } from '@/components/ui/textarea'
++import { venture } from '@/fixtures/venture'
++
++function Section({ title, children }: { title: string; children: ReactNode }) {
++  const headingId = useId()
++  return (
++    <section aria-labelledby={headingId} className="space-y-3">
++      <h2 id={headingId} className="text-lg font-semibold">
++        {title}
++      </h2>
++      {children}
++    </section>
++  )
++}
++
++export function VentureWorkspacePage() {
++  const pendingApprovals = venture.approvals.filter((approval) => approval.status === 'pending')
++
++  return (
++    <div className="space-y-8">
++      <PageHeader
++        title="Venture Workspace"
++        description={`${venture.name}: ${venture.description}`}
++      />
++
++      <Section title="Idea intake">
++        <div className="max-w-xl space-y-2">
++          <Label htmlFor="venture-idea">Your idea</Label>
++          <Textarea id="venture-idea" />
++          <Button disabled>Submit idea</Button>
++        </div>
++      </Section>
++
++      <Section title="Workflow stages">
++        <ol className="divide-y rounded-xl border">
++          {venture.stages.map((stage) => (
++            <li key={stage.kind} className="flex items-center justify-between gap-3 p-3 text-sm">
++              <span className="font-medium">{stage.title}</span>
++              <StatusBadge status={stage.status} />
++            </li>
++          ))}
++        </ol>
++      </Section>
++
++      <Section title="Artifacts">
++        <ul className="divide-y rounded-xl border">
++          {venture.artifacts.map((artifact) => (
++            <li key={artifact.id} className="space-y-1 p-3 text-sm">
++              <div className="font-medium">{artifact.title}</div>
++              <p className="text-muted-foreground">{artifact.summary}</p>
++            </li>
++          ))}
++        </ul>
++      </Section>
++
++      <Section title="Approvals">
++        {pendingApprovals.length === 0 ? (
++          <p className="text-muted-foreground">No pending approvals.</p>
++        ) : (
++          <ul className="divide-y rounded-xl border">
++            {pendingApprovals.map((approval) => (
++              <li key={approval.id} className="flex items-center justify-between gap-3 p-3 text-sm">
++                <span className="font-medium">{approval.title}</span>
++                <StatusBadge status={approval.status} />
++              </li>
++            ))}
++          </ul>
++        )}
++      </Section>
++
++      <Section title="Execution monitoring">
++        <ul className="divide-y rounded-xl border">
++          {venture.executionLog.map((entry) => (
++            <li key={entry.id} className="space-y-1 p-3 text-sm">
++              <div>{entry.message}</div>
++              <div className="text-muted-foreground">{entry.time}</div>
++            </li>
++          ))}
++        </ul>
++      </Section>
++    </div>
++  )
++}
+diff --git a/apps/web/src/routes.test.tsx b/apps/web/src/routes.test.tsx
+new file mode 100644
+index 0000000..0b56d15
+--- /dev/null
++++ b/apps/web/src/routes.test.tsx
+@@ -0,0 +1,442 @@
++import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
++import { MemoryRouter } from 'react-router-dom'
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++import App from '@/App'
++import {
++  agents,
++  avatarOptions,
++  permissionOptions,
++  chatMessages,
++  roleOptions,
++} from '@/fixtures/agents'
++import { activity, tasks } from '@/fixtures/tasks'
++import { venture } from '@/fixtures/venture'
++
++const destinations = [
++  ['Team HQ', '/'],
++  ['Tasks', '/tasks'],
++  ['Ventures', '/ventures'],
++  ['New agent', '/agents/new'],
++]
++
++const routes = [
++  '/',
++  '/agents/new',
++  '/agents/maya',
++  '/agents/maya/tasks',
++  '/agents/maya/memory',
++  '/agents/maya/settings',
++  '/agents/unknown',
++  '/tasks',
++  '/ventures',
++  '/does-not-exist',
++]
++
++function renderAt(path: string) {
++  return render(
++    <MemoryRouter initialEntries={[path]}>
++      <App />
++    </MemoryRouter>,
++  )
++}
++
++const mainNav = () => screen.getByRole('navigation', { name: 'Main' })
++const page = () => within(screen.getByRole('main'))
++const pageHeading = () => page().getByRole('heading', { level: 1 }).textContent
++
++function currentLinks(nav: HTMLElement) {
++  return within(nav)
++    .getAllByRole('link')
++    .filter((link) => link.getAttribute('aria-current') === 'page')
++    .map((link) => link.textContent)
++}
++
++function linkTargets(nav: HTMLElement) {
++  return within(nav)
++    .getAllByRole('link')
++    .map((link) => [link.textContent, link.getAttribute('href')])
++}
++
++beforeEach(() => {
++  vi.stubGlobal(
++    'fetch',
++    vi.fn(() => new Promise<Response>(() => {})),
++  )
++})
++
++afterEach(() => {
++  cleanup()
++  vi.unstubAllGlobals()
++})
++
++describe('layout', () => {
++  it('test_layout_main_navigation_lists_all_top_level_destinations', () => {
++    renderAt('/')
++    expect(linkTargets(mainNav())).toEqual(destinations)
++  })
++
++  it.each(routes)('test_layout_shell_keeps_brand_and_api_status_on_every_route %s', (path) => {
++    renderAt(path)
++    const header = within(screen.getByRole('banner'))
++    expect(header.getByRole('link', { name: 'Agent Workspace' })).toBeTruthy()
++    expect(header.getByRole('status').textContent).toBe('Checking API')
++  })
++
++  it.each([
++    ['/', ['Team HQ']],
++    ['/tasks', ['Tasks']],
++    ['/ventures', ['Ventures']],
++    ['/agents/new', ['New agent']],
++    ['/agents/maya/tasks', []],
++  ])('test_layout_marks_only_the_current_destination_active %s', (path, active) => {
++    renderAt(path)
++    expect(currentLinks(mainNav())).toEqual(active)
++  })
++
++  it('test_mobile_menu_offers_same_links_and_closes_after_navigation', async () => {
++    renderAt('/')
++    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }))
++    const menu = await screen.findByRole('dialog')
++    const nav = within(menu).getByRole('navigation', { name: 'Main' })
++    expect(linkTargets(nav)).toEqual(destinations)
++
++    fireEvent.click(within(nav).getByRole('link', { name: 'Ventures' }))
++
++    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
++    expect(pageHeading()).toBe('Venture Workspace')
++  })
++})
++
++describe('Team HQ', () => {
++  it('test_root_route_renders_team_hq_with_a_card_per_fixture_agent', () => {
++    renderAt('/')
++    expect(pageHeading()).toBe('Team HQ')
++    expect(agents.length).toBeGreaterThan(0)
++    expect(page().getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(
++      expect.arrayContaining(agents.map((agent) => `/agents/${agent.id}`)),
++    )
++    for (const agent of agents) {
++      expect(page().getAllByRole('link', { name: new RegExp(agent.name) })).toHaveLength(1)
++    }
++  })
++
++  it('test_team_hq_shows_empty_state_when_there_are_no_agents', async () => {
++    vi.resetModules()
++    vi.doMock('@/fixtures/agents', async (importOriginal) => ({
++      ...(await importOriginal<typeof import('@/fixtures/agents')>()),
++      agents: [],
++    }))
++    try {
++      const { HomePage } = await import('@/pages/home')
++      render(
++        <MemoryRouter>
++          <HomePage />
++        </MemoryRouter>,
++      )
++      expect(screen.getByRole('heading', { level: 1, name: 'Team HQ' })).toBeTruthy()
++      expect(screen.getByRole('button', { name: 'New agent' })).toBeTruthy()
++      expect(
++        screen.getByText('No agents yet. Create your first one to get started.'),
++      ).toBeTruthy()
++      expect(screen.getAllByRole('button')).toHaveLength(1)
++      expect(screen.queryByRole('link', { name: /maya/i })).toBeNull()
++    } finally {
++      vi.doUnmock('@/fixtures/agents')
++      vi.resetModules()
++    }
++  })
++
++  it('test_team_hq_new_agent_action_opens_create_agent', () => {
++    renderAt('/')
++    fireEvent.click(page().getByRole('button', { name: 'New agent' }))
++    expect(pageHeading()).toBe('Create agent')
++  })
++})
++
++describe('Create Agent', () => {
++  it('test_new_agent_route_renders_setup_form_and_not_agent_detail', () => {
++    renderAt('/agents/new')
++    expect(pageHeading()).toBe('Create agent')
++    expect(page().getByRole('form', { name: 'Create agent' })).toBeTruthy()
++    expect(screen.queryByText('Agent not found')).toBeNull()
++  })
++
++  it('test_create_agent_form_has_labelled_fields_with_fixture_options', () => {
++    renderAt('/agents/new')
++    const role = page().getByRole('combobox', { name: 'Role' })
++    expect(
++      within(role)
++        .getAllByRole('option')
++        .map((option) => option.textContent),
++    ).toEqual(roleOptions)
++    expect(page().getByRole('textbox', { name: 'Personality' })).toBeTruthy()
++
++    const permissions = within(page().getByRole('group', { name: 'Permissions' }))
++    expect(permissions.getAllByRole('checkbox')).toHaveLength(permissionOptions.length)
++    for (const permission of permissionOptions) {
++      expect(permissions.getByRole('checkbox', { name: permission })).toBeTruthy()
++    }
++
++    const avatars = within(page().getByRole('group', { name: 'Avatar' }))
++    expect(avatars.getAllByRole('radio')).toHaveLength(avatarOptions.length)
++    for (const { label } of avatarOptions) {
++      expect(avatars.getByRole('radio', { name: label })).toBeTruthy()
++    }
++  })
++
++  it('test_create_agent_submit_is_disabled_with_helper_text', () => {
++    renderAt('/agents/new')
++    const submit = page().getByRole('button', { name: 'Create agent' })
++    expect(submit.hasAttribute('disabled')).toBe(true)
++    expect(page().getByText('Saving agents is not available yet.')).toBeTruthy()
++  })
++
++  it('test_create_agent_form_submission_is_suppressed', () => {
++    renderAt('/agents/new')
++    const defaultAllowed = fireEvent.submit(page().getByRole('form', { name: 'Create agent' }))
++    expect(defaultAllowed).toBe(false)
++    expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual(['/api/health'])
++    expect(pageHeading()).toBe('Create agent')
++    expect(page().queryByText(/saved|created|success/i)).toBeNull()
++  })
++})
++
++const tabNav = () => screen.getByRole('navigation', { name: 'Agent workspace sections' })
++const queryTabNav = () => screen.queryByRole('navigation', { name: 'Agent workspace sections' })
++const tasksOf = (agentId: string) => tasks.filter((task) => task.agentId === agentId)
++const messagesOf = (agentId: string) =>
++  chatMessages.filter((message) => message.agentId === agentId)
++
++function expectTexts(texts: string[]) {
++  expect(texts.length).toBeGreaterThan(0)
++  for (const text of texts) expect(page().getByText(text)).toBeTruthy()
++}
++
++function expectNoTexts(texts: string[]) {
++  expect(texts.length).toBeGreaterThan(0)
++  for (const text of texts) expect(page().queryByText(text)).toBeNull()
++}
++
++describe('Agent Workspace', () => {
++  const [maya, theo, iris] = agents
++
++  it('test_agent_route_renders_header_and_workspace_tabs', () => {
++    renderAt(`/agents/${maya.id}`)
++    expect(pageHeading()).toBe(maya.name)
++    expect(linkTargets(tabNav())).toEqual([
++      ['Chat', `/agents/${maya.id}`],
++      ['Tasks', `/agents/${maya.id}/tasks`],
++      ['Memory', `/agents/${maya.id}/memory`],
++      ['Settings', `/agents/${maya.id}/settings`],
++    ])
++  })
++
++  it('test_agent_index_route_shows_chat_conversation_with_chat_tab_active', () => {
++    renderAt(`/agents/${maya.id}`)
++    expectTexts(messagesOf(maya.id).map((message) => message.text))
++    expectNoTexts(messagesOf(theo.id).map((message) => message.text))
++    expect(currentLinks(tabNav())).toEqual(['Chat'])
++  })
++
++  it('test_chat_composer_is_disabled_with_not_connected_text', () => {
++    renderAt(`/agents/${maya.id}`)
++    expect(page().getByRole('textbox', { name: 'Message' }).hasAttribute('disabled')).toBe(true)
++    expect(page().getByRole('button', { name: 'Send' }).hasAttribute('disabled')).toBe(true)
++    expect(page().getByText('Chat is not connected yet.')).toBeTruthy()
++  })
++
++  it.each([
++    ['tasks', 'Tasks', tasksOf(maya.id)[0].title],
++    ['memory', 'Memory', maya.memory[0].title],
++    ['settings', 'Settings', maya.personality],
++  ])('test_each_agent_tab_url_activates_only_its_own_tab %s', (path, tab, content) => {
++    renderAt(`/agents/${maya.id}/${path}`)
++    expect(page().getByText(content)).toBeTruthy()
++    expect(currentLinks(tabNav())).toEqual([tab])
++  })
++
++  it('test_agent_tasks_tab_shows_only_that_agents_tasks', () => {
++    renderAt(`/agents/${maya.id}/tasks`)
++    expectTexts(tasksOf(maya.id).map((task) => task.title))
++    expectNoTexts(tasks.filter((task) => task.agentId !== maya.id).map((task) => task.title))
++  })
++
++  it('test_agent_tasks_tab_shows_empty_state_for_agent_without_tasks', () => {
++    expect(tasksOf(iris.id)).toEqual([])
++    renderAt(`/agents/${iris.id}/tasks`)
++    expect(page().getByText('No tasks for this agent yet.')).toBeTruthy()
++  })
++
++  it('test_agent_memory_tab_lists_that_agents_memory_entries', () => {
++    renderAt(`/agents/${maya.id}/memory`)
++    expectTexts(maya.memory.flatMap((entry) => [entry.title, entry.detail]))
++    expectNoTexts(theo.memory.map((entry) => entry.title))
++  })
++
++  it('test_agent_memory_tab_shows_empty_state_for_agent_without_memory', () => {
++    expect(iris.memory).toEqual([])
++    renderAt(`/agents/${iris.id}/memory`)
++    expect(page().getByText('No memory entries yet.')).toBeTruthy()
++  })
++
++  it('test_agent_settings_tab_shows_role_personality_and_permissions_read_only', () => {
++    renderAt(`/agents/${theo.id}/settings`)
++    const settings = within(page().getByRole('region', { name: 'Settings' }))
++    expect(settings.getByText(theo.role)).toBeTruthy()
++    expect(settings.getByText(theo.personality)).toBeTruthy()
++    for (const permission of theo.permissions) {
++      expect(settings.getByText(permission)).toBeTruthy()
++    }
++    for (const role of ['textbox', 'checkbox', 'radio', 'combobox', 'button']) {
++      expect(page().queryAllByRole(role)).toEqual([])
++    }
++  })
++
++  it('test_unknown_agent_shows_not_found_with_link_to_team_hq', () => {
++    renderAt('/agents/unknown')
++    expect(pageHeading()).toBe('Agent not found')
++    expect(queryTabNav()).toBeNull()
++    fireEvent.click(page().getByRole('link', { name: 'Back to Team HQ' }))
++    expect(pageHeading()).toBe('Team HQ')
++  })
++
++  const unresolvedTabUrls = ['unknown', 'new'].flatMap((id) =>
++    ['tasks', 'memory', 'settings'].map((tab) => `/agents/${id}/${tab}`),
++  )
++
++  it.each(unresolvedTabUrls)('test_unknown_agent_tab_urls_show_agent_not_found %s', (path) => {
++    renderAt(path)
++    expect(pageHeading()).toBe('Agent not found')
++    expect(queryTabNav()).toBeNull()
++    expect(page().queryByRole('list')).toBeNull()
++    expect(page().queryByRole('region')).toBeNull()
++  })
++
++  it('test_unknown_agent_subpath_shows_page_not_found', () => {
++    renderAt(`/agents/${maya.id}/does-not-exist`)
++    expect(pageHeading()).toBe('Page not found')
++    expect(queryTabNav()).toBeNull()
++  })
++})
++
++describe('Tasks and activity', () => {
++  it('test_tasks_route_lists_all_tasks_and_activity', () => {
++    renderAt('/tasks')
++    expect(pageHeading()).toBe('Tasks')
++    expectTexts(tasks.map((task) => task.title))
++    const feed = within(page().getByRole('region', { name: 'Activity' }))
++    expect(activity.length).toBeGreaterThan(0)
++    for (const event of activity) expect(feed.getByText(event.message)).toBeTruthy()
++  })
++
++  it('test_tasks_page_agent_link_opens_that_agents_workspace', () => {
++    renderAt('/tasks')
++    const task = tasks[tasks.length - 1]
++    const owner = agents.find((agent) => agent.id === task.agentId)!
++    const row = page().getByText(task.title).closest('li')!
++    fireEvent.click(within(row).getByRole('link', { name: owner.name }))
++    expect(pageHeading()).toBe(owner.name)
++  })
++})
++
++describe('Venture Workspace', () => {
++  const section = (name: string) => within(page().getByRole('region', { name }))
++
++  it('test_ventures_route_renders_all_five_sections', () => {
++    renderAt('/ventures')
++    expect(pageHeading()).toBe('Venture Workspace')
++    expect(section('Idea intake').getByRole('textbox', { name: 'Your idea' })).toBeTruthy()
++    for (const stage of venture.stages) {
++      expect(section('Workflow stages').getByText(stage.title)).toBeTruthy()
++    }
++    for (const artifact of venture.artifacts) {
++      expect(section('Artifacts').getByText(artifact.title)).toBeTruthy()
++    }
++    for (const approval of venture.approvals.filter(({ status }) => status === 'pending')) {
++      expect(section('Approvals').getByText(approval.title)).toBeTruthy()
++    }
++    for (const entry of venture.executionLog) {
++      expect(section('Execution monitoring').getByText(entry.message)).toBeTruthy()
++    }
++  })
++
++  it('test_venture_stages_appear_in_pipeline_order', () => {
++    renderAt('/ventures')
++    const stages = section('Workflow stages').getAllByRole('listitem')
++    expect(stages.map((stage) => stage.textContent)).toEqual([
++      'ResearchApproved',
++      'Product requirementsApproved',
++      'ArchitectureAwaiting approval',
++      'SDLC runPending',
++      'StagingPending',
++      'Change requestPending',
++    ])
++  })
++
++  it('test_venture_intake_and_approvals_offer_no_functional_actions', () => {
++    renderAt('/ventures')
++    const submit = section('Idea intake').getByRole('button', { name: 'Submit idea' })
++    expect(submit.hasAttribute('disabled')).toBe(true)
++    expect(section('Approvals').getByText('Pending')).toBeTruthy()
++    expect(section('Approvals').queryAllByRole('button')).toEqual([])
++    expect(page().queryByRole('button', { name: /approve|reject/i })).toBeNull()
++  })
++})
++
++describe('navigation', () => {
++  it('test_unknown_path_shows_page_not_found', () => {
++    renderAt('/does-not-exist')
++    expect(pageHeading()).toBe('Page not found')
++    expect(page().getByRole('link', { name: 'Back to dashboard' }).getAttribute('href')).toBe('/')
++    expect(mainNav()).toBeTruthy()
++  })
++
++  it('test_main_navigation_clicks_move_between_top_level_pages', () => {
++    renderAt('/')
++    for (const [link, heading] of [
++      ['Tasks', 'Tasks'],
++      ['Ventures', 'Venture Workspace'],
++      ['New agent', 'Create agent'],
++      ['Team HQ', 'Team HQ'],
++    ]) {
++      fireEvent.click(within(mainNav()).getByRole('link', { name: link }))
++      expect(pageHeading()).toBe(heading)
++    }
++  })
++
++  it('test_card_click_then_tab_clicks_keep_the_same_agent', () => {
++    const theo = agents[1]
++    renderAt('/')
++    fireEvent.click(page().getByRole('link', { name: new RegExp(theo.name) }))
++    expect(pageHeading()).toBe(theo.name)
++
++    for (const [tab, content] of [
++      ['Memory', theo.memory[0].title],
++      ['Tasks', tasksOf(theo.id)[0].title],
++      ['Settings', theo.personality],
++      ['Chat', messagesOf(theo.id)[0].text],
++    ]) {
++      fireEvent.click(within(tabNav()).getByRole('link', { name: tab }))
++      expect(pageHeading()).toBe(theo.name)
++      expect(page().getByText(content)).toBeTruthy()
++      expect(currentLinks(tabNav())).toEqual([tab])
++    }
++  })
++})
++
++describe('English and left-to-right text', () => {
++  const rtlCharacters = /[֐-ࣿיִ-﷿ﹰ-﻿]/
++
++  it.each(routes)('test_rendered_routes_contain_no_rtl_characters %s', (path) => {
++    renderAt(path)
++    const attributes = ['aria-label', 'placeholder', 'title', 'alt', 'value']
++    const texts = [
++      document.body.textContent ?? '',
++      ...attributes.flatMap((name) =>
++        Array.from(document.querySelectorAll(`[${name}]`), (el) => el.getAttribute(name) ?? ''),
++      ),
++    ]
++    expect(texts[0].trim()).not.toBe('')
++    expect(texts.filter((text) => rtlCharacters.test(text))).toEqual([])
++  })
++})

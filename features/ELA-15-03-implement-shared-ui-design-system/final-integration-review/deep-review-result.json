@@ -1,0 +1,9 @@
+{
+  "deep_review_required": true,
+  "deep_review_reasons": [
+    "risk_trigger_count>=4",
+    "shared_code_changed"
+  ],
+  "deep_review_executed": true,
+  "deep_review_result": "passed"
+}

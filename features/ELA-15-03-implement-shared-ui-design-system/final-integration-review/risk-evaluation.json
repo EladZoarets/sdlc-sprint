@@ -1,0 +1,50 @@
+{
+  "required": true,
+  "mode": "auto",
+  "triggers": [
+    {
+      "type": "shared_code_changed",
+      "evidence": [
+        "AgentAvatar defined in apps/web/src/components/agent-avatar.tsx, referenced from apps/web/src/components/agent-avatar.test.tsx outside the owning task's file set",
+        "AgentCard defined in apps/web/src/components/agent-card.tsx, referenced from apps/web/src/components/agent-card.test.tsx outside the owning task's file set",
+        "Badge defined in apps/web/src/components/ui/badge.tsx, referenced from apps/web/src/components/agent-card.tsx outside the owning task's file set",
+        "Card defined in apps/web/src/components/ui/card.tsx, referenced from apps/web/src/components/agent-card.test.tsx outside the owning task's file set",
+        "CardContent defined in apps/web/src/components/ui/card.tsx, referenced from apps/web/src/components/agent-card.tsx outside the owning task's file set",
+        "Input defined in apps/web/src/components/ui/input.tsx, referenced from apps/api/src/agent_workspace_api/errors.py outside the owning task's file set",
+        "Label defined in apps/web/src/components/ui/label.tsx, referenced from apps/web/src/pages/new-agent.tsx outside the owning task's file set",
+        "PageHeader defined in apps/web/src/components/page-header.tsx, referenced from apps/web/src/components/page-header.test.tsx outside the owning task's file set",
+        "StatusBadge defined in apps/web/src/components/status-badge.tsx, referenced from apps/web/src/components/agent-card.tsx outside the owning task's file set",
+        "TaskList defined in apps/web/src/components/task-list.tsx, referenced from apps/web/src/components/task-list.test.tsx outside the owning task's file set",
+        "Textarea defined in apps/web/src/components/ui/textarea.tsx, referenced from apps/web/src/pages/new-agent.tsx outside the owning task's file set",
+        "getAgent defined in apps/web/src/fixtures/agents.ts, referenced from apps/web/src/components/task-list.tsx outside the owning task's file set",
+        "initials defined in apps/web/src/components/agent-avatar.tsx, referenced from apps/web/src/components/agent-avatar.test.tsx outside the owning task's file set"
+      ]
+    },
+    {
+      "type": "cross_task_lifecycle",
+      "evidence": [
+        "T-01 and T-02 are connected via depends_on and both touch files under ['agent-workspace/apps/web/src/components']"
+      ]
+    },
+    {
+      "type": "high_risk_area_changed",
+      "evidence": [
+        "cleanup: apps/web/src/components/agent-avatar.test.tsx",
+        "cleanup: apps/web/src/components/agent-card.test.tsx",
+        "cleanup: apps/web/src/components/page-header.test.tsx",
+        "cleanup: apps/web/src/components/status-badge.test.tsx",
+        "cleanup: apps/web/src/components/task-list.test.tsx",
+        "cleanup: apps/web/src/routes.test.tsx"
+      ]
+    },
+    {
+      "type": "cumulative_diff_lines",
+      "evidence": [
+        "cumulative_diff_lines 1709 >= diff_lines_threshold 500"
+      ]
+    }
+  ],
+  "cumulative_diff_lines": 1709,
+  "review_fix_count": 0,
+  "chaos_fix_count": 0
+}

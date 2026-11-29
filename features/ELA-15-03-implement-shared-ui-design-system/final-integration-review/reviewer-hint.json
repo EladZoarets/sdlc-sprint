@@ -1,0 +1,13 @@
+{
+  "risk_hint": "Resource cleanup/disposal semantics changed. Path or workspace resolution semantics changed. Inspect unchanged callers and lifecycle paths for ownership, reentrancy, lock scope, retry, and cleanup assumptions. Inspect unchanged downstream consumers for assumptions about state location, persistence, resume/reconciliation, and producer-consumer contracts. Follow specific symbols into the service repository when necessary.",
+  "triggered_categories": [
+    "cleanup",
+    "path_workspace_resolution"
+  ],
+  "bundle_bytes": 70910,
+  "candidate_count": 13,
+  "out_of_bundle_reads": [
+    "agent-workspace/apps/web/package.json",
+    "agent-workspace/apps/web/src/fixtures/fixtures.test.ts"
+  ]
+}
