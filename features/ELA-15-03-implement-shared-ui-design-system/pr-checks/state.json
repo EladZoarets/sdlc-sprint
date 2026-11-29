@@ -1,0 +1,29 @@
+{
+  "prs": [
+    {
+      "ambiguity": [],
+      "blocking_checks": [
+        "verify"
+      ],
+      "branch": "feature/ELA-15-03-implement-shared-ui-design-system",
+      "check_status": "passed",
+      "code_fix_retry_count": 0,
+      "escalation_reason": "",
+      "failed_checks": [],
+      "first_observed_at": 1795976697.0431302,
+      "group": "",
+      "head_sha": "32ea38cc18c24bb74de34684d8db5255d9cab464",
+      "ignored_checks": [],
+      "infra_retry_count": 0,
+      "passed_checks_seen": [
+        "verify"
+      ],
+      "pr_number": 3,
+      "pr_url": "https://github.com/EladZoarets/agent-workspace/pull/3",
+      "repo": "/Users/eladzoarets/.cache/sdlc/sprint-worktrees/sdlc-sprint-ELA-15-03-implement-shared-ui-design-system-fc58ba23/worktree/features/ELA-15-03-implement-shared-ui-design-system/.sdlc-runtime/branching/worktrees/agent-workspace/feature/ELA-15-03-implement-shared-ui-design-system",
+      "repo_slug": "EladZoarets/agent-workspace",
+      "unknown_retry_count": 0
+    }
+  ],
+  "run_id": "RUN-b639d969289b"
+}

@@ -1,0 +1,14 @@
+# Task summary
+
+## T-01 — Add English fixtures, UI primitives and shared components
+
+- Depends on: none
+- Files changed: agent-workspace/apps/web/src/fixtures/agents.ts, agent-workspace/apps/web/src/fixtures/tasks.ts, agent-workspace/apps/web/src/fixtures/venture.ts, agent-workspace/apps/web/src/fixtures/fixtures.test.ts, agent-workspace/apps/web/src/components/ui/card.tsx, agent-workspace/apps/web/src/components/ui/badge.tsx, agent-workspace/apps/web/src/components/ui/input.tsx, agent-workspace/apps/web/src/components/ui/label.tsx, agent-workspace/apps/web/src/components/ui/textarea.tsx, agent-workspace/apps/web/src/components/page-header.tsx, agent-workspace/apps/web/src/components/status-badge.tsx, agent-workspace/apps/web/src/components/agent-avatar.tsx, agent-workspace/apps/web/src/components/agent-card.tsx, agent-workspace/apps/web/src/components/task-list.tsx, agent-workspace/apps/web/src/components/page-header.test.tsx, agent-workspace/apps/web/src/components/status-badge.test.tsx, agent-workspace/apps/web/src/components/agent-avatar.test.tsx, agent-workspace/apps/web/src/components/agent-card.test.tsx, agent-workspace/apps/web/src/components/task-list.test.tsx, agent-workspace/apps/web/src/index.css, agent-workspace/apps/web/components.json, agent-workspace/apps/web/package.json
+- Main behavior: The foundation the screens are built on: the typed sample data under `src/fixtures/`, the shadcn primitives (card, badge, input, label, textarea) and the shared components, each with its tests. No page, route or layout changes; those are T-02.
+
+## T-02 — Build the workspace screens, navigation and routes
+
+- Depends on: T-01
+- Files changed: agent-workspace/apps/web/src/App.tsx, agent-workspace/apps/web/src/components/layout.tsx, agent-workspace/apps/web/src/pages/home.tsx, agent-workspace/apps/web/src/pages/new-agent.tsx, agent-workspace/apps/web/src/pages/agent-detail.tsx, agent-workspace/apps/web/src/pages/agent-chat.tsx, agent-workspace/apps/web/src/pages/agent-tasks.tsx, agent-workspace/apps/web/src/pages/agent-memory.tsx, agent-workspace/apps/web/src/pages/agent-settings.tsx, agent-workspace/apps/web/src/pages/tasks.tsx, agent-workspace/apps/web/src/pages/venture-workspace.tsx, agent-workspace/apps/web/src/pages/not-found.tsx, agent-workspace/apps/web/src/routes.test.tsx, agent-workspace/apps/web/src/app.test.tsx, agent-workspace/README.md, agent-workspace/apps/web/index.html, agent-workspace/apps/web/src/components/api-status.tsx, agent-workspace/apps/web/src/index.css
+- Main behavior: All screens on top of the T-01 foundation: the layout navigation, Team HQ, Create Agent, the Agent Workspace shell with its four tabs, global Tasks/Activity, Venture Workspace and the not-found page, wired into the route tree, with route and navigation tests and the README update. No API integration and no persistence.
+
