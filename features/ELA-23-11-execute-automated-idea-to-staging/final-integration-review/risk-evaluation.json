@@ -1,0 +1,59 @@
+{
+  "required": true,
+  "mode": "auto",
+  "triggers": [
+    {
+      "type": "shared_code_changed",
+      "evidence": [
+        "Check defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set",
+        "Evidence defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+        "PipelineStopped defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+        "Report defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/research.py outside the owning task's file set",
+        "Step defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/architecture.py outside the owning task's file set",
+        "__init__ defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/errors.py outside the owning task's file set",
+        "_cost defined in apps/api/src/agent_workspace_api/openrouter.py, referenced from apps/api/migrations/versions/0006_run_cost.py outside the owning task's file set",
+        "_read defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/sdlc.py outside the owning task's file set",
+        "approve_stage defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+        "collect_evidence defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+        "create_idea defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+        "current_approval defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+        "downgrade defined in apps/api/migrations/versions/0006_run_cost.py, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set",
+        "latest_artifact defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/workflow.py outside the owning task's file set",
+        "record_run_cost defined in apps/api/src/agent_workspace_api/openrouter.py, referenced from apps/api/src/agent_workspace_api/architecture.py outside the owning task's file set",
+        "response_json defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+        "run_pipeline defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+        "run_stage defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/test_idea_to_staging.py outside the owning task's file set",
+        "upgrade defined in apps/api/migrations/versions/0006_run_cost.py, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set"
+      ]
+    },
+    {
+      "type": "cross_task_lifecycle",
+      "evidence": [
+        "T-01 and T-02 are connected via depends_on and both touch files under ['agent-workspace/apps/api/tests']"
+      ]
+    },
+    {
+      "type": "high_risk_area_changed",
+      "evidence": [
+        "authorization: apps/api/tests/live_idea_to_staging.py",
+        "database_state: apps/api/src/agent_workspace_api/openrouter.py",
+        "deletion: apps/api/tests/idea_to_staging.py",
+        "idempotency: apps/api/tests/idea_to_staging.py",
+        "input_validation: apps/api/src/agent_workspace_api/openrouter.py",
+        "retry: apps/api/tests/idea_to_staging.py",
+        "retry: apps/api/tests/test_idea_to_staging.py",
+        "secrets: apps/api/tests/live_idea_to_staging.py",
+        "secrets: apps/api/tests/test_idea_to_staging.py"
+      ]
+    },
+    {
+      "type": "cumulative_diff_lines",
+      "evidence": [
+        "cumulative_diff_lines 2089 >= diff_lines_threshold 500"
+      ]
+    }
+  ],
+  "cumulative_diff_lines": 2089,
+  "review_fix_count": 0,
+  "chaos_fix_count": 0
+}

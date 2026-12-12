@@ -1,0 +1,29 @@
+{
+  "prs": [
+    {
+      "ambiguity": [],
+      "blocking_checks": [
+        "verify"
+      ],
+      "branch": "feature/ELA-23-11-execute-automated-idea-to-staging",
+      "check_status": "passed",
+      "code_fix_retry_count": 0,
+      "escalation_reason": "",
+      "failed_checks": [],
+      "first_observed_at": 1797112666.471169,
+      "group": "",
+      "head_sha": "fefedc3eb8e2d2e51ccda5d7024721767fe69894",
+      "ignored_checks": [],
+      "infra_retry_count": 0,
+      "passed_checks_seen": [
+        "verify"
+      ],
+      "pr_number": 11,
+      "pr_url": "https://github.com/EladZoarets/agent-workspace/pull/11",
+      "repo": "/Users/eladzoarets/.cache/sdlc/sprint-worktrees/sdlc-sprint-ELA-23-11-execute-automated-idea-to-staging-0be626e4/worktree/features/ELA-23-11-execute-automated-idea-to-staging/.sdlc-runtime/branching/worktrees/agent-workspace/feature/ELA-23-11-execute-automated-idea-to-staging",
+      "repo_slug": "EladZoarets/agent-workspace",
+      "unknown_retry_count": 0
+    }
+  ],
+  "run_id": "RUN-9e8d5decc042"
+}
