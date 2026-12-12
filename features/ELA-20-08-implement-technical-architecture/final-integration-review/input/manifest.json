@@ -1,0 +1,114 @@
+{
+  "base_commit": "4a13129e2964d75b889894c111c23d3ed9f66774",
+  "bundle_bytes": 121450,
+  "changed_files": [
+    "README.md",
+    "apps/api/src/agent_workspace_api/architecture.py",
+    "apps/api/src/agent_workspace_api/openrouter.py",
+    "apps/api/src/agent_workspace_api/prd.py",
+    "apps/api/src/agent_workspace_api/research.py",
+    "apps/api/src/agent_workspace_api/settings.py",
+    "apps/api/src/agent_workspace_api/workflow.py",
+    "apps/api/tests/test_architecture.py",
+    "apps/api/tests/test_research.py",
+    "apps/api/tests/test_worker.py",
+    "apps/api/tests/test_workflow_api.py",
+    "apps/web/src/components/architecture-panel.test.tsx",
+    "apps/web/src/components/architecture-panel.tsx",
+    "apps/web/src/components/document-stage-panel.tsx",
+    "apps/web/src/components/prd-panel.tsx",
+    "apps/web/src/pages/venture-workspace.test.tsx",
+    "apps/web/src/pages/venture-workspace.tsx"
+  ],
+  "chaos_fix_commits": [],
+  "context_files_skipped": [],
+  "cross_task_lifecycle_candidates": [],
+  "diff_truncated": false,
+  "excluded_diff_lines": 0,
+  "feature_id": "ELA-20",
+  "final_commit": "12ad7c4a8b8bdd5ab3a12aacbce384d65362634e",
+  "included_diff_lines": 2448,
+  "omitted_anchors": [],
+  "review_fix_commits": [],
+  "shared_code_candidates": [
+    "ArchitectureBody defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/tests/test_architecture.py outside the owning task's file set",
+    "ArchitectureOutputError defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/src/agent_workspace_api/workflow.py outside the owning task's file set",
+    "_Output defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/src/agent_workspace_api/prd.py outside the owning task's file set",
+    "_Risk defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/src/agent_workspace_api/research.py outside the owning task's file set",
+    "_validated defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/src/agent_workspace_api/prd.py outside the owning task's file set",
+    "approved_upstream defined in apps/api/src/agent_workspace_api/prd.py, referenced from apps/api/src/agent_workspace_api/architecture.py outside the owning task's file set",
+    "build_architecture defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/tests/test_architecture.py outside the owning task's file set",
+    "clean defined in apps/api/src/agent_workspace_api/openrouter.py, referenced from apps/api/src/agent_workspace_api/architecture.py outside the owning task's file set",
+    "edit_document defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/src/agent_workspace_api/prd.py outside the owning task's file set",
+    "load_approved_prd defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/tests/test_architecture.py outside the owning task's file set",
+    "load_approved_research defined in apps/api/src/agent_workspace_api/prd.py, referenced from apps/api/tests/test_prd.py outside the owning task's file set",
+    "run_architecture defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/src/agent_workspace_api/research.py outside the owning task's file set"
+  ],
+  "task_to_file_mapping": {
+    "T-01": [
+      "agent-workspace/apps/api/src/agent_workspace_api/architecture.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/openrouter.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/prd.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/research.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/settings.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/workflow.py",
+      "agent-workspace/apps/api/tests/test_architecture.py",
+      "agent-workspace/apps/api/tests/test_workflow_api.py",
+      "agent-workspace/apps/api/tests/test_research.py",
+      "agent-workspace/apps/api/tests/test_worker.py",
+      "agent-workspace/README.md"
+    ],
+    "T-02": [
+      "agent-workspace/apps/web/src/components/document-stage-panel.tsx",
+      "agent-workspace/apps/web/src/components/prd-panel.tsx",
+      "agent-workspace/apps/web/src/components/architecture-panel.tsx",
+      "agent-workspace/apps/web/src/components/architecture-panel.test.tsx",
+      "agent-workspace/apps/web/src/pages/venture-workspace.tsx",
+      "agent-workspace/apps/web/src/pages/venture-workspace.test.tsx"
+    ]
+  },
+  "test_files_changed_during_fixes": [],
+  "trigger_reasons": [
+    {
+      "evidence": [
+        "ArchitectureBody defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/tests/test_architecture.py outside the owning task's file set",
+        "ArchitectureOutputError defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/src/agent_workspace_api/workflow.py outside the owning task's file set",
+        "_Output defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/src/agent_workspace_api/prd.py outside the owning task's file set",
+        "_Risk defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/src/agent_workspace_api/research.py outside the owning task's file set",
+        "_validated defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/src/agent_workspace_api/prd.py outside the owning task's file set",
+        "approved_upstream defined in apps/api/src/agent_workspace_api/prd.py, referenced from apps/api/src/agent_workspace_api/architecture.py outside the owning task's file set",
+        "build_architecture defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/tests/test_architecture.py outside the owning task's file set",
+        "clean defined in apps/api/src/agent_workspace_api/openrouter.py, referenced from apps/api/src/agent_workspace_api/architecture.py outside the owning task's file set",
+        "edit_document defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/src/agent_workspace_api/prd.py outside the owning task's file set",
+        "load_approved_prd defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/tests/test_architecture.py outside the owning task's file set",
+        "load_approved_research defined in apps/api/src/agent_workspace_api/prd.py, referenced from apps/api/tests/test_prd.py outside the owning task's file set",
+        "run_architecture defined in apps/api/src/agent_workspace_api/architecture.py, referenced from apps/api/src/agent_workspace_api/research.py outside the owning task's file set"
+      ],
+      "type": "shared_code_changed"
+    },
+    {
+      "evidence": [
+        "authentication: apps/web/src/components/document-stage-panel.tsx",
+        "cleanup: apps/web/src/components/architecture-panel.test.tsx",
+        "concurrency: apps/api/tests/test_workflow_api.py",
+        "concurrency: apps/web/src/components/architecture-panel.test.tsx",
+        "database_state: apps/api/src/agent_workspace_api/architecture.py",
+        "database_state: apps/api/tests/test_architecture.py",
+        "input_validation: apps/api/src/agent_workspace_api/architecture.py",
+        "input_validation: apps/api/src/agent_workspace_api/settings.py",
+        "input_validation: apps/api/tests/test_architecture.py",
+        "secrets: apps/api/src/agent_workspace_api/architecture.py",
+        "secrets: apps/api/tests/test_architecture.py",
+        "secrets: apps/api/tests/test_research.py"
+      ],
+      "type": "high_risk_area_changed"
+    },
+    {
+      "evidence": [
+        "cumulative_diff_lines 2448 >= diff_lines_threshold 500"
+      ],
+      "type": "cumulative_diff_lines"
+    }
+  ],
+  "truncated_files": []
+}
