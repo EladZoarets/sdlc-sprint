@@ -1,0 +1,29 @@
+{
+  "prs": [
+    {
+      "ambiguity": [],
+      "blocking_checks": [
+        "verify"
+      ],
+      "branch": "feature/ELA-18-06-implement-market-research-agent",
+      "check_status": "passed",
+      "code_fix_retry_count": 0,
+      "escalation_reason": "",
+      "failed_checks": [],
+      "first_observed_at": 1797098121.278377,
+      "group": "",
+      "head_sha": "7d9f7eb7b24fa53492de20faf4eac0c100fccaab",
+      "ignored_checks": [],
+      "infra_retry_count": 0,
+      "passed_checks_seen": [
+        "verify"
+      ],
+      "pr_number": 6,
+      "pr_url": "https://github.com/EladZoarets/agent-workspace/pull/6",
+      "repo": "/Users/eladzoarets/.cache/sdlc/sprint-worktrees/sdlc-sprint-ELA-18-06-implement-market-research-agent-bd70d94f/worktree/features/ELA-18-06-implement-market-research-agent/.sdlc-runtime/branching/worktrees/agent-workspace/feature/ELA-18-06-implement-market-research-agent",
+      "repo_slug": "EladZoarets/agent-workspace",
+      "unknown_retry_count": 0
+    }
+  ],
+  "run_id": "RUN-59c498f0f3e2"
+}

@@ -1,0 +1,58 @@
+{
+  "required": true,
+  "mode": "auto",
+  "triggers": [
+    {
+      "type": "cross_task_file_overlap",
+      "evidence": [
+        "agent-workspace/README.md modified by T-01, T-02"
+      ]
+    },
+    {
+      "type": "shared_code_changed",
+      "evidence": [
+        "Citation defined in apps/api/src/agent_workspace_api/research.py, referenced from apps/api/tests/test_research.py outside the owning task's file set",
+        "ResearchOutputError defined in apps/api/src/agent_workspace_api/research.py, referenced from apps/api/tests/test_research.py outside the owning task's file set",
+        "ResearchProviderError defined in apps/api/src/agent_workspace_api/research.py, referenced from apps/api/tests/test_research.py outside the owning task's file set",
+        "VentureInput defined in apps/api/src/agent_workspace_api/research.py, referenced from apps/api/tests/test_research.py outside the owning task's file set",
+        "_api_key defined in apps/api/src/agent_workspace_api/research.py, referenced from apps/api/src/agent_workspace_api/settings.py outside the owning task's file set"
+      ]
+    },
+    {
+      "type": "cross_task_lifecycle",
+      "evidence": [
+        "T-01 and T-02 are connected via depends_on and both touch files under ['agent-workspace']"
+      ]
+    },
+    {
+      "type": "high_risk_area_changed",
+      "evidence": [
+        "authentication: apps/web/src/components/research-panel.tsx",
+        "authorization: apps/api/src/agent_workspace_api/research.py",
+        "authorization: apps/api/tests/test_research.py",
+        "cleanup: apps/web/src/components/research-panel.test.tsx",
+        "database_state: apps/api/src/agent_workspace_api/research.py",
+        "database_state: apps/api/tests/test_research.py",
+        "input_validation: apps/api/src/agent_workspace_api/research.py",
+        "input_validation: apps/api/src/agent_workspace_api/settings.py",
+        "input_validation: apps/api/tests/test_research.py",
+        "retry: apps/api/src/agent_workspace_api/research.py",
+        "retry: apps/api/src/agent_workspace_api/worker.py",
+        "secrets: apps/api/src/agent_workspace_api/research.py",
+        "secrets: apps/api/src/agent_workspace_api/settings.py",
+        "secrets: apps/api/tests/test_research.py",
+        "secrets: apps/api/tests/test_restart.py",
+        "secrets: apps/api/tests/test_worker.py"
+      ]
+    },
+    {
+      "type": "cumulative_diff_lines",
+      "evidence": [
+        "cumulative_diff_lines 1740 >= diff_lines_threshold 500"
+      ]
+    }
+  ],
+  "cumulative_diff_lines": 1740,
+  "review_fix_count": 0,
+  "chaos_fix_count": 0
+}

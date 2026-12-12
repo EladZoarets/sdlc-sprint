@@ -1,0 +1,125 @@
+{
+  "base_commit": "94720e44f23e0edab742f2b145eb0b6030cae00e",
+  "bundle_bytes": 109067,
+  "changed_files": [
+    "README.md",
+    "apps/api/.env.example",
+    "apps/api/pyproject.toml",
+    "apps/api/src/agent_workspace_api/main.py",
+    "apps/api/src/agent_workspace_api/research.py",
+    "apps/api/src/agent_workspace_api/settings.py",
+    "apps/api/src/agent_workspace_api/worker.py",
+    "apps/api/src/agent_workspace_api/workflow.py",
+    "apps/api/tests/test_research.py",
+    "apps/api/tests/test_restart.py",
+    "apps/api/tests/test_worker.py",
+    "apps/api/tests/test_workflow_api.py",
+    "apps/api/uv.lock",
+    "apps/web/src/App.tsx",
+    "apps/web/src/components/research-panel.test.tsx",
+    "apps/web/src/components/research-panel.tsx",
+    "apps/web/src/lib/api.ts",
+    "apps/web/src/pages/venture-workspace.test.tsx",
+    "apps/web/src/pages/venture-workspace.tsx",
+    "apps/web/src/routes.test.tsx"
+  ],
+  "chaos_fix_commits": [],
+  "context_files_skipped": [],
+  "cross_task_lifecycle_candidates": [
+    "T-01 and T-02 are connected via depends_on and both touch files under ['agent-workspace']"
+  ],
+  "diff_truncated": false,
+  "excluded_diff_lines": 0,
+  "feature_id": "ELA-18",
+  "final_commit": "202d9516cc55aa0cc904d149c00e38a3f3207729",
+  "included_diff_lines": 1934,
+  "omitted_anchors": [],
+  "review_fix_commits": [],
+  "shared_code_candidates": [
+    "Citation defined in apps/api/src/agent_workspace_api/research.py, referenced from apps/api/tests/test_research.py outside the owning task's file set",
+    "ResearchOutputError defined in apps/api/src/agent_workspace_api/research.py, referenced from apps/api/tests/test_research.py outside the owning task's file set",
+    "ResearchProviderError defined in apps/api/src/agent_workspace_api/research.py, referenced from apps/api/tests/test_research.py outside the owning task's file set",
+    "VentureInput defined in apps/api/src/agent_workspace_api/research.py, referenced from apps/api/tests/test_research.py outside the owning task's file set",
+    "_api_key defined in apps/api/src/agent_workspace_api/research.py, referenced from apps/api/src/agent_workspace_api/settings.py outside the owning task's file set"
+  ],
+  "task_to_file_mapping": {
+    "T-01": [
+      "agent-workspace/apps/api/src/agent_workspace_api/research.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/worker.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/main.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/settings.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/workflow.py",
+      "agent-workspace/apps/api/pyproject.toml",
+      "agent-workspace/apps/api/uv.lock",
+      "agent-workspace/apps/api/.env.example",
+      "agent-workspace/apps/api/tests/test_research.py",
+      "agent-workspace/apps/api/tests/test_restart.py",
+      "agent-workspace/apps/api/tests/test_workflow_api.py",
+      "agent-workspace/apps/api/tests/test_worker.py",
+      "agent-workspace/README.md"
+    ],
+    "T-02": [
+      "agent-workspace/apps/web/src/lib/api.ts",
+      "agent-workspace/apps/web/src/components/research-panel.tsx",
+      "agent-workspace/apps/web/src/components/research-panel.test.tsx",
+      "agent-workspace/apps/web/src/pages/venture-workspace.tsx",
+      "agent-workspace/apps/web/src/pages/venture-workspace.test.tsx",
+      "agent-workspace/apps/web/src/App.tsx",
+      "agent-workspace/apps/web/src/routes.test.tsx",
+      "agent-workspace/README.md"
+    ]
+  },
+  "test_files_changed_during_fixes": [],
+  "trigger_reasons": [
+    {
+      "evidence": [
+        "agent-workspace/README.md modified by T-01, T-02"
+      ],
+      "type": "cross_task_file_overlap"
+    },
+    {
+      "evidence": [
+        "Citation defined in apps/api/src/agent_workspace_api/research.py, referenced from apps/api/tests/test_research.py outside the owning task's file set",
+        "ResearchOutputError defined in apps/api/src/agent_workspace_api/research.py, referenced from apps/api/tests/test_research.py outside the owning task's file set",
+        "ResearchProviderError defined in apps/api/src/agent_workspace_api/research.py, referenced from apps/api/tests/test_research.py outside the owning task's file set",
+        "VentureInput defined in apps/api/src/agent_workspace_api/research.py, referenced from apps/api/tests/test_research.py outside the owning task's file set",
+        "_api_key defined in apps/api/src/agent_workspace_api/research.py, referenced from apps/api/src/agent_workspace_api/settings.py outside the owning task's file set"
+      ],
+      "type": "shared_code_changed"
+    },
+    {
+      "evidence": [
+        "T-01 and T-02 are connected via depends_on and both touch files under ['agent-workspace']"
+      ],
+      "type": "cross_task_lifecycle"
+    },
+    {
+      "evidence": [
+        "authentication: apps/web/src/components/research-panel.tsx",
+        "authorization: apps/api/src/agent_workspace_api/research.py",
+        "authorization: apps/api/tests/test_research.py",
+        "cleanup: apps/web/src/components/research-panel.test.tsx",
+        "database_state: apps/api/src/agent_workspace_api/research.py",
+        "database_state: apps/api/tests/test_research.py",
+        "input_validation: apps/api/src/agent_workspace_api/research.py",
+        "input_validation: apps/api/src/agent_workspace_api/settings.py",
+        "input_validation: apps/api/tests/test_research.py",
+        "retry: apps/api/src/agent_workspace_api/research.py",
+        "retry: apps/api/src/agent_workspace_api/worker.py",
+        "secrets: apps/api/src/agent_workspace_api/research.py",
+        "secrets: apps/api/src/agent_workspace_api/settings.py",
+        "secrets: apps/api/tests/test_research.py",
+        "secrets: apps/api/tests/test_restart.py",
+        "secrets: apps/api/tests/test_worker.py"
+      ],
+      "type": "high_risk_area_changed"
+    },
+    {
+      "evidence": [
+        "cumulative_diff_lines 1934 >= diff_lines_threshold 500"
+      ],
+      "type": "cumulative_diff_lines"
+    }
+  ],
+  "truncated_files": []
+}
