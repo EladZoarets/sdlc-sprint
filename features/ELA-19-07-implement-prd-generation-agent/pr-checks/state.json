@@ -1,0 +1,29 @@
+{
+  "prs": [
+    {
+      "ambiguity": [],
+      "blocking_checks": [
+        "verify"
+      ],
+      "branch": "feature/ELA-19-07-implement-prd-generation-agent",
+      "check_status": "passed",
+      "code_fix_retry_count": 0,
+      "escalation_reason": "",
+      "failed_checks": [],
+      "first_observed_at": 1797099687.778115,
+      "group": "",
+      "head_sha": "405cbeb722f63e668c95075b4a7e2f89408573c8",
+      "ignored_checks": [],
+      "infra_retry_count": 0,
+      "passed_checks_seen": [
+        "verify"
+      ],
+      "pr_number": 7,
+      "pr_url": "https://github.com/EladZoarets/agent-workspace/pull/7",
+      "repo": "/Users/eladzoarets/.cache/sdlc/sprint-worktrees/sdlc-sprint-ELA-19-07-implement-prd-generation-agent-15d55cc5/worktree/features/ELA-19-07-implement-prd-generation-agent/.sdlc-runtime/branching/worktrees/agent-workspace/feature/ELA-19-07-implement-prd-generation-agent",
+      "repo_slug": "EladZoarets/agent-workspace",
+      "unknown_retry_count": 0
+    }
+  ],
+  "run_id": "RUN-f1f823fcfeac"
+}

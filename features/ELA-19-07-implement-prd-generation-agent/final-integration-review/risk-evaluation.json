@@ -1,0 +1,55 @@
+{
+  "required": true,
+  "mode": "auto",
+  "triggers": [
+    {
+      "type": "shared_code_changed",
+      "evidence": [
+        "Message defined in apps/api/src/agent_workspace_api/openrouter.py, referenced from apps/api/tests/test_ventures_api.py outside the owning task's file set",
+        "OpenRouterRejected defined in apps/api/src/agent_workspace_api/openrouter.py, referenced from apps/api/src/agent_workspace_api/prd.py outside the owning task's file set",
+        "OpenRouterUnavailable defined in apps/api/src/agent_workspace_api/openrouter.py, referenced from apps/api/src/agent_workspace_api/research.py outside the owning task's file set",
+        "PrdBody defined in apps/api/src/agent_workspace_api/prd.py, referenced from apps/web/src/components/prd-panel.tsx outside the owning task's file set",
+        "PrdOutputError defined in apps/api/src/agent_workspace_api/prd.py, referenced from apps/api/src/agent_workspace_api/workflow.py outside the owning task's file set",
+        "_Output defined in apps/api/src/agent_workspace_api/prd.py, referenced from apps/api/src/agent_workspace_api/research.py outside the owning task's file set",
+        "api_key defined in apps/api/src/agent_workspace_api/openrouter.py, referenced from apps/api/src/agent_workspace_api/prd.py outside the owning task's file set",
+        "clean defined in apps/api/src/agent_workspace_api/openrouter.py, referenced from apps/api/src/agent_workspace_api/prd.py outside the owning task's file set",
+        "downgrade defined in apps/api/migrations/versions/0003_artifact_versions.py, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set",
+        "post_chat defined in apps/api/src/agent_workspace_api/openrouter.py, referenced from apps/api/src/agent_workspace_api/prd.py outside the owning task's file set",
+        "upgrade defined in apps/api/migrations/versions/0003_artifact_versions.py, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set"
+      ]
+    },
+    {
+      "type": "high_risk_area_changed",
+      "evidence": [
+        "authentication: apps/web/src/components/prd-panel.tsx",
+        "authorization: apps/api/src/agent_workspace_api/openrouter.py",
+        "cleanup: apps/web/src/components/prd-panel.test.tsx",
+        "concurrency: apps/api/src/agent_workspace_api/worker.py",
+        "database_state: apps/api/src/agent_workspace_api/prd.py",
+        "database_state: apps/api/tests/test_prd.py",
+        "deletion: apps/api/migrations/versions/0003_artifact_versions.py",
+        "deletion: apps/api/tests/test_migrations.py",
+        "input_validation: apps/api/src/agent_workspace_api/openrouter.py",
+        "input_validation: apps/api/src/agent_workspace_api/prd.py",
+        "input_validation: apps/api/src/agent_workspace_api/research.py",
+        "input_validation: apps/api/src/agent_workspace_api/routes/workflow.py",
+        "input_validation: apps/api/src/agent_workspace_api/settings.py",
+        "input_validation: apps/api/tests/test_prd.py",
+        "retry: apps/api/src/agent_workspace_api/openrouter.py",
+        "secrets: apps/api/src/agent_workspace_api/openrouter.py",
+        "secrets: apps/api/src/agent_workspace_api/prd.py",
+        "secrets: apps/api/src/agent_workspace_api/research.py",
+        "secrets: apps/api/tests/test_prd.py"
+      ]
+    },
+    {
+      "type": "cumulative_diff_lines",
+      "evidence": [
+        "cumulative_diff_lines 2444 >= diff_lines_threshold 500"
+      ]
+    }
+  ],
+  "cumulative_diff_lines": 2444,
+  "review_fix_count": 0,
+  "chaos_fix_count": 0
+}
