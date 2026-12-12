@@ -1,0 +1,29 @@
+{
+  "prs": [
+    {
+      "ambiguity": [],
+      "blocking_checks": [
+        "verify"
+      ],
+      "branch": "feature/ELA-20-08-implement-technical-architecture",
+      "check_status": "passed",
+      "code_fix_retry_count": 0,
+      "escalation_reason": "",
+      "failed_checks": [],
+      "first_observed_at": 1797100791.731714,
+      "group": "",
+      "head_sha": "12ad7c4a8b8bdd5ab3a12aacbce384d65362634e",
+      "ignored_checks": [],
+      "infra_retry_count": 0,
+      "passed_checks_seen": [
+        "verify"
+      ],
+      "pr_number": 8,
+      "pr_url": "https://github.com/EladZoarets/agent-workspace/pull/8",
+      "repo": "/Users/eladzoarets/.cache/sdlc/sprint-worktrees/sdlc-sprint-ELA-20-08-implement-technical-architecture-885d6956/worktree/features/ELA-20-08-implement-technical-architecture/.sdlc-runtime/branching/worktrees/agent-workspace/feature/ELA-20-08-implement-technical-architecture",
+      "repo_slug": "EladZoarets/agent-workspace",
+      "unknown_retry_count": 0
+    }
+  ],
+  "run_id": "RUN-cd62a33494b9"
+}
