@@ -1,0 +1,14 @@
+{
+  "risk_hint": "Resource cleanup/disposal semantics changed. Input validation logic changed. Inspect unchanged callers and lifecycle paths for ownership, reentrancy, lock scope, retry, and cleanup assumptions. Inspect unchanged callers and trust boundaries for assumptions about input shape, where validation happens, and what is logged or exposed. Follow specific symbols into the service repository when necessary.",
+  "triggered_categories": [
+    "cleanup",
+    "input_validation"
+  ],
+  "bundle_bytes": 74701,
+  "candidate_count": 8,
+  "out_of_bundle_reads": [
+    "agent-workspace/apps/api/src/agent_workspace_api/models.py",
+    "agent-workspace/apps/api/src/agent_workspace_api/schemas.py",
+    "agent-workspace/apps/web/src/"
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "base_commit": "a76b2b1e948ae235cbec5a8646266f2f410bccdb",
+  "bundle_bytes": 74701,
+  "changed_files": [
+    "README.md",
+    "apps/web/src/fixtures/fixtures.test.ts",
+    "apps/web/src/fixtures/venture.ts",
+    "apps/web/src/lib/api.test.ts",
+    "apps/web/src/lib/api.ts",
+    "apps/web/src/pages/agent-chat.tsx",
+    "apps/web/src/pages/agent-settings.tsx",
+    "apps/web/src/pages/new-agent.tsx",
+    "apps/web/src/pages/venture-workspace.test.tsx",
+    "apps/web/src/pages/venture-workspace.tsx",
+    "apps/web/src/readme-design-status.test.ts",
+    "apps/web/src/routes.test.tsx"
+  ],
+  "chaos_fix_commits": [],
+  "context_files_skipped": [],
+  "cross_task_lifecycle_candidates": [
+    "T-02 and T-03 are connected via depends_on and both touch files under ['agent-workspace/apps/web/src', 'agent-workspace/apps/web/src/pages']"
+  ],
+  "diff_truncated": false,
+  "excluded_diff_lines": 0,
+  "feature_id": "ELA-16",
+  "final_commit": "5bf96928e9b45831845657cf0a476edf7c8416b8",
+  "included_diff_lines": 1398,
+  "omitted_anchors": [],
+  "review_fix_commits": [],
+  "shared_code_candidates": [
+    "ApiRequestError defined in apps/web/src/lib/api.ts, referenced from apps/web/src/lib/api.test.ts outside the owning task's file set",
+    "apiVenture defined in apps/web/src/pages/venture-workspace.test.tsx, referenced from apps/web/src/lib/api.test.ts outside the owning task's file set",
+    "createVenture defined in apps/web/src/lib/api.ts, referenced from apps/web/src/lib/api.test.ts outside the owning task's file set",
+    "decide defined in apps/web/src/pages/venture-workspace.tsx, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set",
+    "getVenture defined in apps/web/src/lib/api.ts, referenced from apps/web/src/lib/api.test.ts outside the owning task's file set",
+    "handleSubmit defined in apps/web/src/pages/agent-chat.tsx, referenced from apps/web/src/pages/agent-settings.tsx outside the owning task's file set",
+    "timestamp defined in apps/web/src/pages/venture-workspace.tsx, referenced from apps/api/tests/test_persistence.py outside the owning task's file set",
+    "validate defined in apps/web/src/pages/venture-workspace.tsx, referenced from apps/api/src/agent_workspace_api/routes/ventures.py outside the owning task's file set"
+  ],
+  "task_to_file_mapping": {
+    "T-01": [
+      "agent-workspace/apps/web/src/lib/api.ts",
+      "agent-workspace/apps/web/src/lib/api.test.ts",
+      "agent-workspace/apps/web/src/fixtures/venture.ts",
+      "agent-workspace/apps/web/src/fixtures/fixtures.test.ts"
+    ],
+    "T-02": [
+      "agent-workspace/apps/web/src/pages/venture-workspace.tsx",
+      "agent-workspace/apps/web/src/pages/venture-workspace.test.tsx",
+      "agent-workspace/apps/web/src/routes.test.tsx"
+    ],
+    "T-03": [
+      "agent-workspace/apps/web/src/pages/agent-chat.tsx",
+      "agent-workspace/apps/web/src/pages/agent-settings.tsx",
+      "agent-workspace/apps/web/src/pages/new-agent.tsx",
+      "agent-workspace/apps/web/src/routes.test.tsx"
+    ],
+    "T-04": [
+      "agent-workspace/README.md",
+      "agent-workspace/apps/web/src/readme-design-status.test.ts"
+    ]
+  },
+  "test_files_changed_during_fixes": [],
+  "trigger_reasons": [
+    {
+      "evidence": [
+        "agent-workspace/apps/web/src/routes.test.tsx modified by T-02, T-03"
+      ],
+      "type": "cross_task_file_overlap"
+    },
+    {
+      "evidence": [
+        "ApiRequestError defined in apps/web/src/lib/api.ts, referenced from apps/web/src/lib/api.test.ts outside the owning task's file set",
+        "apiVenture defined in apps/web/src/pages/venture-workspace.test.tsx, referenced from apps/web/src/lib/api.test.ts outside the owning task's file set",
+        "createVenture defined in apps/web/src/lib/api.ts, referenced from apps/web/src/lib/api.test.ts outside the owning task's file set",
+        "decide defined in apps/web/src/pages/venture-workspace.tsx, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set",
+        "getVenture defined in apps/web/src/lib/api.ts, referenced from apps/web/src/lib/api.test.ts outside the owning task's file set",
+        "handleSubmit defined in apps/web/src/pages/agent-chat.tsx, referenced from apps/web/src/pages/agent-settings.tsx outside the owning task's file set",
+        "timestamp defined in apps/web/src/pages/venture-workspace.tsx, referenced from apps/api/tests/test_persistence.py outside the owning task's file set",
+        "validate defined in apps/web/src/pages/venture-workspace.tsx, referenced from apps/api/src/agent_workspace_api/routes/ventures.py outside the owning task's file set"
+      ],
+      "type": "shared_code_changed"
+    },
+    {
+      "evidence": [
+        "T-02 and T-03 are connected via depends_on and both touch files under ['agent-workspace/apps/web/src', 'agent-workspace/apps/web/src/pages']"
+      ],
+      "type": "cross_task_lifecycle"
+    },
+    {
+      "evidence": [
+        "cleanup: apps/web/src/pages/venture-workspace.test.tsx",
+        "cleanup: apps/web/src/routes.test.tsx",
+        "input_validation: apps/web/src/pages/agent-chat.tsx",
+        "input_validation: apps/web/src/pages/agent-settings.tsx",
+        "input_validation: apps/web/src/pages/new-agent.tsx",
+        "input_validation: apps/web/src/pages/venture-workspace.test.tsx",
+        "input_validation: apps/web/src/pages/venture-workspace.tsx"
+      ],
+      "type": "high_risk_area_changed"
+    },
+    {
+      "evidence": [
+        "cumulative_diff_lines 1398 >= diff_lines_threshold 500"
+      ],
+      "type": "cumulative_diff_lines"
+    }
+  ],
+  "truncated_files": []
+}

@@ -1,0 +1,29 @@
+{
+  "prs": [
+    {
+      "ambiguity": [],
+      "blocking_checks": [
+        "verify"
+      ],
+      "branch": "feature/ELA-16-04-implement-existing-agent-and-venture",
+      "check_status": "passed",
+      "code_fix_retry_count": 0,
+      "escalation_reason": "",
+      "failed_checks": [],
+      "first_observed_at": 1797071870.0542989,
+      "group": "",
+      "head_sha": "5bf96928e9b45831845657cf0a476edf7c8416b8",
+      "ignored_checks": [],
+      "infra_retry_count": 0,
+      "passed_checks_seen": [
+        "verify"
+      ],
+      "pr_number": 4,
+      "pr_url": "https://github.com/EladZoarets/agent-workspace/pull/4",
+      "repo": "/Users/eladzoarets/.cache/sdlc/sprint-worktrees/sdlc-sprint-ELA-16-04-implement-existing-agent-and-venture-b210511f/worktree/features/ELA-16-04-implement-existing-agent-and-venture/.sdlc-runtime/branching/worktrees/agent-workspace/feature/ELA-16-04-implement-existing-agent-and-venture",
+      "repo_slug": "EladZoarets/agent-workspace",
+      "unknown_retry_count": 0
+    }
+  ],
+  "run_id": "RUN-11b8daa4da6f"
+}
