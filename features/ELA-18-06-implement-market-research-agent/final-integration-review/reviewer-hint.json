@@ -1,0 +1,24 @@
+{
+  "risk_hint": "Authentication-sensitive code changed. Authorization-sensitive code changed. Resource cleanup/disposal semantics changed. Database schema or transaction semantics changed. Input validation logic changed. Persisted or cached state semantics changed. A public API wrapper or thin dispatch layer changed. Retry or backoff semantics changed. Secret or credential handling changed. Inspect unchanged callers and trust boundaries for assumptions about input shape, where validation happens, and what is logged or exposed. Inspect unchanged callers and lifecycle paths for ownership, reentrancy, lock scope, retry, and cleanup assumptions. Inspect unchanged downstream consumers for assumptions about state location, persistence, resume/reconciliation, and producer-consumer contracts. Inspect unchanged callers, wrappers, compatibility assumptions, defaults, and error handling. Follow specific symbols into the service repository when necessary.",
+  "triggered_categories": [
+    "authentication",
+    "authorization",
+    "cleanup",
+    "database_state",
+    "input_validation",
+    "persisted_state",
+    "public_api_wrapper",
+    "retry",
+    "secrets"
+  ],
+  "bundle_bytes": 109067,
+  "candidate_count": 5,
+  "out_of_bundle_reads": [
+    "agent-workspace/apps/api/src/agent_workspace_api/workflow.py",
+    "agent-workspace/apps/api/src/agent_workspace_api/routes/workflow.py",
+    "agent-workspace/apps/api/src/agent_workspace_api/worker.py",
+    "agent-workspace/apps/api/src/agent_workspace_api/routes/ventures.py",
+    "agent-workspace/apps/api/tests/conftest.py",
+    "agent-workspace/apps/web/src/pages/venture-workspace.tsx"
+  ]
+}
