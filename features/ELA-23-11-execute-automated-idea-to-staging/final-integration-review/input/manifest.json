@@ -1,0 +1,123 @@
+{
+  "base_commit": "6eba8cddb65ebdb7096395e3f5718b4392843bb6",
+  "bundle_bytes": 96850,
+  "changed_files": [
+    "apps/api/migrations/versions/0006_run_cost.py",
+    "apps/api/src/agent_workspace_api/architecture.py",
+    "apps/api/src/agent_workspace_api/models.py",
+    "apps/api/src/agent_workspace_api/openrouter.py",
+    "apps/api/src/agent_workspace_api/prd.py",
+    "apps/api/src/agent_workspace_api/research.py",
+    "apps/api/src/agent_workspace_api/schemas.py",
+    "apps/api/tests/idea_to_staging.py",
+    "apps/api/tests/live_idea_to_staging.py",
+    "apps/api/tests/test_idea_to_staging.py",
+    "apps/api/tests/test_research.py",
+    "apps/web/src/routes.test.tsx"
+  ],
+  "chaos_fix_commits": [],
+  "context_files_skipped": [],
+  "cross_task_lifecycle_candidates": [
+    "T-01 and T-02 are connected via depends_on and both touch files under ['agent-workspace/apps/api/tests']"
+  ],
+  "diff_truncated": false,
+  "excluded_diff_lines": 0,
+  "feature_id": "ELA-23",
+  "final_commit": "e208b0a3369290c3b5c98caf26bcebb7800563d7",
+  "included_diff_lines": 2089,
+  "omitted_anchors": [],
+  "review_fix_commits": [],
+  "shared_code_candidates": [
+    "Check defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set",
+    "Evidence defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+    "PipelineStopped defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+    "Report defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/research.py outside the owning task's file set",
+    "Step defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/architecture.py outside the owning task's file set",
+    "__init__ defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/errors.py outside the owning task's file set",
+    "_cost defined in apps/api/src/agent_workspace_api/openrouter.py, referenced from apps/api/migrations/versions/0006_run_cost.py outside the owning task's file set",
+    "_read defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/sdlc.py outside the owning task's file set",
+    "approve_stage defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+    "collect_evidence defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+    "create_idea defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+    "current_approval defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+    "downgrade defined in apps/api/migrations/versions/0006_run_cost.py, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set",
+    "latest_artifact defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/workflow.py outside the owning task's file set",
+    "record_run_cost defined in apps/api/src/agent_workspace_api/openrouter.py, referenced from apps/api/src/agent_workspace_api/architecture.py outside the owning task's file set",
+    "response_json defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+    "run_pipeline defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+    "run_stage defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/test_idea_to_staging.py outside the owning task's file set",
+    "upgrade defined in apps/api/migrations/versions/0006_run_cost.py, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set"
+  ],
+  "task_to_file_mapping": {
+    "T-01": [
+      "agent-workspace/apps/api/src/agent_workspace_api/openrouter.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/research.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/prd.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/architecture.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/models.py",
+      "agent-workspace/apps/api/migrations/versions/0006_run_cost.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/schemas.py",
+      "agent-workspace/apps/api/tests/test_research.py"
+    ],
+    "T-02": [
+      "agent-workspace/apps/api/tests/idea_to_staging.py",
+      "agent-workspace/apps/api/tests/test_idea_to_staging.py",
+      "agent-workspace/apps/api/tests/live_idea_to_staging.py",
+      "agent-workspace/apps/web/src/routes.test.tsx"
+    ]
+  },
+  "test_files_changed_during_fixes": [],
+  "trigger_reasons": [
+    {
+      "evidence": [
+        "Check defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set",
+        "Evidence defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+        "PipelineStopped defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+        "Report defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/research.py outside the owning task's file set",
+        "Step defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/architecture.py outside the owning task's file set",
+        "__init__ defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/errors.py outside the owning task's file set",
+        "_cost defined in apps/api/src/agent_workspace_api/openrouter.py, referenced from apps/api/migrations/versions/0006_run_cost.py outside the owning task's file set",
+        "_read defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/sdlc.py outside the owning task's file set",
+        "approve_stage defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+        "collect_evidence defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+        "create_idea defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+        "current_approval defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+        "downgrade defined in apps/api/migrations/versions/0006_run_cost.py, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set",
+        "latest_artifact defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/src/agent_workspace_api/workflow.py outside the owning task's file set",
+        "record_run_cost defined in apps/api/src/agent_workspace_api/openrouter.py, referenced from apps/api/src/agent_workspace_api/architecture.py outside the owning task's file set",
+        "response_json defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+        "run_pipeline defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/live_idea_to_staging.py outside the owning task's file set",
+        "run_stage defined in apps/api/tests/idea_to_staging.py, referenced from apps/api/tests/test_idea_to_staging.py outside the owning task's file set",
+        "upgrade defined in apps/api/migrations/versions/0006_run_cost.py, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set"
+      ],
+      "type": "shared_code_changed"
+    },
+    {
+      "evidence": [
+        "T-01 and T-02 are connected via depends_on and both touch files under ['agent-workspace/apps/api/tests']"
+      ],
+      "type": "cross_task_lifecycle"
+    },
+    {
+      "evidence": [
+        "authorization: apps/api/tests/live_idea_to_staging.py",
+        "database_state: apps/api/src/agent_workspace_api/openrouter.py",
+        "deletion: apps/api/tests/idea_to_staging.py",
+        "idempotency: apps/api/tests/idea_to_staging.py",
+        "input_validation: apps/api/src/agent_workspace_api/openrouter.py",
+        "retry: apps/api/tests/idea_to_staging.py",
+        "retry: apps/api/tests/test_idea_to_staging.py",
+        "secrets: apps/api/tests/live_idea_to_staging.py",
+        "secrets: apps/api/tests/test_idea_to_staging.py"
+      ],
+      "type": "high_risk_area_changed"
+    },
+    {
+      "evidence": [
+        "cumulative_diff_lines 2089 >= diff_lines_threshold 500"
+      ],
+      "type": "cumulative_diff_lines"
+    }
+  ],
+  "truncated_files": []
+}
