@@ -1,0 +1,2 @@
+INVESTIGATION_BUNDLE: /Users/eladzoarets/.cache/sdlc/sprint-worktrees/sdlc-sprint-ELA-21-09-implement-sdlc-execution-adapter-08389021/worktree/features/ELA-21-09-implement-sdlc-execution-adapter/final-integration-review/investigations/IR-Q01
+RESPONSE_PATH: /Users/eladzoarets/.cache/sdlc/sprint-worktrees/sdlc-sprint-ELA-21-09-implement-sdlc-execution-adapter-08389021/worktree/features/ELA-21-09-implement-sdlc-execution-adapter/final-integration-review/investigations/IR-Q01/response.json
