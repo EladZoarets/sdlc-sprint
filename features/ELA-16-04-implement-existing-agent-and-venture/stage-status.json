@@ -1,0 +1,17 @@
+{
+  "stage": "sprint_pr_pending",
+  "status": "paused",
+  "pause_reason": "sprint_pr_pending",
+  "outputs_written": [],
+  "next_suggested_action": "continue sprint_pr_pending for T-04",
+  "task_id": "T-04",
+  "phase": "sprint_pr_pending",
+  "attempt": null,
+  "completed_tasks": [
+    "T-01",
+    "T-02",
+    "T-03",
+    "T-04"
+  ],
+  "timestamp": "2026-12-12T10:39:00Z"
+}

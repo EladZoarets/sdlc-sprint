@@ -1,0 +1,1861 @@
+diff --git a/README.md b/README.md
+index 569875e..0faafd2 100644
+--- a/README.md
++++ b/README.md
+@@ -116,20 +116,34 @@ See `apps/web/.env.example` for the same values.
+ The screens show sample data from `apps/web/src/fixtures`. Only the API status indicator calls the API, and nothing is saved.
+ 
+ ## Design status
+ 
+ The original Agent Workspace mockups were not found (ticket, ticket comments, git history and local folders). Visual fidelity to the source screens is blocked on those assets and is **pending**. The UI keeps the existing styling and adds no new visual design.
+ 
+ To restyle once the designs are available, edit the theme tokens in `apps/web/src/index.css` and the shared components in `apps/web/src/components`.
+ 
+ Follow-up: the API status indicator (`components/api-status.tsx`) hardcodes `bg-green-500` and `bg-red-500` instead of theme tokens.
+ 
++Per-screen comparison. No mockups were supplied, so every Mockup cell is marked missing and no design is compared. A person records the desktop (1280px) and mobile (375px) result for each screen; until then the cell reads "Pending manual check".
++
++| Screen | Route | Mockup | Desktop (1280px) | Mobile (375px) | Notes |
++| --- | --- | --- | --- | --- | --- |
++| Team HQ | `/` | Missing — not invented | Pending manual check | Pending manual check | None |
++| Create agent | `/agents/new` | Missing — not invented | Pending manual check | Pending manual check | None |
++| Agent chat | `/agents/:id` | Missing — not invented | Pending manual check | Pending manual check | None |
++| Agent tasks | `/agents/:id/tasks` | Missing — not invented | Pending manual check | Pending manual check | None |
++| Agent memory | `/agents/:id/memory` | Missing — not invented | Pending manual check | Pending manual check | None |
++| Agent settings | `/agents/:id/settings` | Missing — not invented | Pending manual check | Pending manual check | None |
++| Tasks & activity | `/tasks` | Missing — not invented | Pending manual check | Pending manual check | None |
++| Venture workspace | `/ventures` | Missing — not invented | Pending manual check | Pending manual check | Venture name field has no mockup |
++| Not found | `*` | Missing — not invented | Pending manual check | Pending manual check | None |
++
+ ## Adding shadcn/ui components
+ 
+ ```bash
+ cd apps/web
+ npx shadcn@latest add <component>
+ ```
+ 
+ ## CI
+ 
+ `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests. It starts a PostgreSQL 16 service and sets `TEST_DATABASE_URL`. It uses the Node version in `.nvmrc` with the npm cache and sets up uv with its cache, then runs `npm ci`, `uv sync --locked --directory apps/api`, `npm run lint`, `npm run typecheck`, `npm run build` and `npm test`. A final guard step fails the job if any SDLC plugin path (`dev-sdlc/`, `.claude-plugin/`, `.sdlc-runtime/` or `.sdlc/`) is tracked by git.
+diff --git a/apps/web/src/fixtures/fixtures.test.ts b/apps/web/src/fixtures/fixtures.test.ts
+index 0b984d2..7ce1d2e 100644
+--- a/apps/web/src/fixtures/fixtures.test.ts
++++ b/apps/web/src/fixtures/fixtures.test.ts
+@@ -44,17 +44,23 @@ describe('fixtures', () => {
+     expect(ventureFixtures.venture.stages.map((stage) => stage.kind)).toEqual([
+       'research',
+       'prd',
+       'architecture',
+       'sdlc_run',
+       'staging',
+       'change_request',
+     ])
+   })
+ 
++  it('test_stage_titles_covers_every_stage_kind_and_matches_fixture', () => {
++    const { stageTitles, venture } = ventureFixtures
++    expect(Object.keys(stageTitles).sort()).toEqual(venture.stages.map((stage) => stage.kind).sort())
++    for (const stage of venture.stages) expect(stageTitles[stage.kind]).toBe(stage.title)
++  })
++
+   it('test_fixtures_include_an_agent_with_no_tasks_and_no_memory', () => {
+     const idle = agents.filter(
+       (agent) => agent.memory.length === 0 && !tasks.some((task) => task.agentId === agent.id),
+     )
+     expect(idle.length).toBeGreaterThan(0)
+   })
+ })
+diff --git a/apps/web/src/fixtures/venture.ts b/apps/web/src/fixtures/venture.ts
+index 970df16..26878e2 100644
+--- a/apps/web/src/fixtures/venture.ts
++++ b/apps/web/src/fixtures/venture.ts
+@@ -8,20 +8,29 @@ export type StageKind =
+ 
+ export type StageStatus =
+   | 'pending'
+   | 'in_progress'
+   | 'awaiting_approval'
+   | 'approved'
+   | 'rejected'
+   | 'failed'
+   | 'cancelled'
+ 
++export const stageTitles: Record<StageKind, string> = {
++  research: 'Research',
++  prd: 'Product requirements',
++  architecture: 'Architecture',
++  sdlc_run: 'SDLC run',
++  staging: 'Staging',
++  change_request: 'Change request',
++}
++
+ export type Venture = {
+   id: string
+   name: string
+   description: string
+   stages: { kind: StageKind; title: string; status: StageStatus }[]
+   artifacts: { id: string; stage: StageKind; title: string; summary: string }[]
+   approvals: {
+     id: string
+     stage: StageKind
+     title: string
+diff --git a/apps/web/src/lib/api.test.ts b/apps/web/src/lib/api.test.ts
+index 2d7104a..ca5f9ef 100644
+--- a/apps/web/src/lib/api.test.ts
++++ b/apps/web/src/lib/api.test.ts
+@@ -1,12 +1,12 @@
+ import { afterEach, describe, expect, it, vi } from 'vitest'
+-import { apiBaseUrl, fetchHealth } from '@/lib/api'
++import { ApiRequestError, apiBaseUrl, createVenture, fetchHealth, getVenture } from '@/lib/api'
+ 
+ function mockFetch(impl: (...args: Parameters<typeof fetch>) => Promise<Response>) {
+   const spy = vi.fn(impl)
+   vi.stubGlobal('fetch', spy)
+   return spy
+ }
+ 
+ const json = (body: unknown, init?: ResponseInit) => new Response(JSON.stringify(body), init)
+ 
+ afterEach(() => {
+@@ -63,10 +63,99 @@ describe('fetchHealth', () => {
+         new Promise((_resolve, reject) => {
+           init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+         }),
+     )
+     const controller = new AbortController()
+     const pending = fetchHealth(controller.signal)
+     controller.abort()
+     await expect(pending).rejects.toBeDefined()
+   })
+ })
++
++const apiVenture = {
++  id: 'v-1',
++  name: 'Idea',
++  description: null,
++  created_at: '2026-11-23T10:00:00Z',
++  updated_at: '2026-11-23T10:00:00Z',
++  stages: [],
++}
++
++describe('createVenture', () => {
++  it('test_create_venture_posts_name_and_description_to_ventures', async () => {
++    vi.stubEnv('VITE_API_BASE_URL', '')
++    const spy = mockFetch(async () => json(apiVenture, { status: 201 }))
++    await expect(createVenture({ name: 'Idea', description: 'Details' })).resolves.toEqual(apiVenture)
++    const [url, init] = spy.mock.calls[0]
++    expect(url).toBe('/api/ventures')
++    expect(init?.method).toBe('POST')
++    expect(init?.headers).toEqual({ 'Content-Type': 'application/json' })
++    expect(JSON.parse(init?.body as string)).toEqual({ name: 'Idea', description: 'Details' })
++  })
++
++  it('test_create_venture_omits_empty_description', async () => {
++    const spy = mockFetch(async () => json(apiVenture, { status: 201 }))
++    await createVenture({ name: 'Idea', description: '' })
++    expect(JSON.parse(spy.mock.calls[0][1]?.body as string)).toEqual({ name: 'Idea' })
++  })
++
++  it('test_create_venture_throws_on_non_201_success_status', async () => {
++    mockFetch(async () => json(apiVenture, { status: 200 }))
++    await expect(createVenture({ name: 'Idea' })).rejects.toMatchObject({
++      status: 200,
++      code: 'http.200',
++      message: 'Request failed with status 200',
++    })
++  })
++})
++
++describe('getVenture', () => {
++  it('test_get_venture_gets_encoded_id_and_parses_200', async () => {
++    vi.stubEnv('VITE_API_BASE_URL', '')
++    const spy = mockFetch(async () => json(apiVenture))
++    await expect(getVenture('a/b c')).resolves.toEqual(apiVenture)
++    expect(spy.mock.calls[0][0]).toBe('/api/ventures/a%2Fb%20c')
++  })
++
++  it('test_get_venture_throws_on_non_200_status', async () => {
++    mockFetch(async () => json(apiVenture, { status: 201 }))
++    await expect(getVenture('v-1')).rejects.toBeInstanceOf(ApiRequestError)
++  })
++})
++
++describe('api error parsing', () => {
++  it('test_api_envelope_error_maps_to_api_request_error_code_and_message', async () => {
++    mockFetch(async () =>
++      json({ error: { code: 'venture.not_found', message: 'Venture not found.', details: {} } }, { status: 404 }),
++    )
++    const error = await getVenture('v-1').catch((caught: unknown) => caught)
++    expect(error).toBeInstanceOf(ApiRequestError)
++    expect(error).toMatchObject({ status: 404, code: 'venture.not_found', message: 'Venture not found.' })
++  })
++
++  it('test_api_non_json_error_falls_back_to_status_message', async () => {
++    mockFetch(async () => new Response('<html>oops</html>', { status: 500 }))
++    await expect(getVenture('v-1')).rejects.toMatchObject({
++      status: 500,
++      code: 'http.500',
++      message: 'Request failed with status 500',
++    })
++  })
++
++  it('test_api_fastapi_detail_shape_falls_back_to_generic_message', async () => {
++    mockFetch(async () => json({ detail: [{ loc: ['body', 'name'], msg: 'too long' }] }, { status: 422 }))
++    await expect(createVenture({ name: 'x'.repeat(201) })).rejects.toMatchObject({
++      status: 422,
++      code: 'http.422',
++      message: 'Request failed with status 422',
++    })
++  })
++
++  it('test_api_fetch_rejection_propagates', async () => {
++    mockFetch(async () => {
++      throw new TypeError('Failed to fetch')
++    })
++    const error = await getVenture('v-1').catch((caught: unknown) => caught)
++    expect(error).toBeInstanceOf(TypeError)
++    expect(error).not.toBeInstanceOf(ApiRequestError)
++  })
++})
+diff --git a/apps/web/src/lib/api.ts b/apps/web/src/lib/api.ts
+index 830de54..229ce73 100644
+--- a/apps/web/src/lib/api.ts
++++ b/apps/web/src/lib/api.ts
+@@ -1,16 +1,90 @@
++import type { StageKind, StageStatus } from '@/fixtures/venture'
++
+ const DEFAULT_BASE_URL = '/api'
+ 
+ export function apiBaseUrl(): string {
+   const raw = import.meta.env.VITE_API_BASE_URL || DEFAULT_BASE_URL
+   return raw.replace(/\/+$/, '')
+ }
+ 
+ export async function fetchHealth(signal?: AbortSignal): Promise<{ status: 'ok' }> {
+   const res = await fetch(`${apiBaseUrl()}/health`, { signal })
+   if (!res.ok) throw new Error(`Health check failed with status ${res.status}`)
+   const body: unknown = await res.json()
+   if (typeof body !== 'object' || body === null || (body as { status?: unknown }).status !== 'ok') {
+     throw new Error('Unexpected health response')
+   }
+   return { status: 'ok' }
+ }
++
++export type ApiStage = {
++  id: string
++  venture_id: string
++  kind: StageKind
++  status: StageStatus
++  created_at: string
++  updated_at: string
++}
++
++export type ApiVenture = {
++  id: string
++  name: string
++  description: string | null
++  created_at: string
++  updated_at: string
++  stages: ApiStage[]
++}
++
++export class ApiRequestError extends Error {
++  status: number
++  code: string
++
++  constructor(status: number, code: string, message: string) {
++    super(message)
++    this.name = 'ApiRequestError'
++    this.status = status
++    this.code = code
++  }
++}
++
++async function parseError(res: Response): Promise<ApiRequestError> {
++  const fallback = new ApiRequestError(
++    res.status,
++    `http.${res.status}`,
++    `Request failed with status ${res.status}`,
++  )
++  let body: unknown
++  try {
++    body = await res.json()
++  } catch {
++    return fallback
++  }
++  const error = (body as { error?: { code?: unknown; message?: unknown } } | null)?.error
++  if (typeof error?.message !== 'string') return fallback
++  return new ApiRequestError(
++    res.status,
++    typeof error.code === 'string' ? error.code : fallback.code,
++    error.message,
++  )
++}
++
++export async function createVenture(
++  input: { name: string; description?: string },
++  signal?: AbortSignal,
++): Promise<ApiVenture> {
++  const body = input.description ? { name: input.name, description: input.description } : { name: input.name }
++  const res = await fetch(`${apiBaseUrl()}/ventures`, {
++    method: 'POST',
++    headers: { 'Content-Type': 'application/json' },
++    body: JSON.stringify(body),
++    signal,
++  })
++  if (res.status !== 201) throw await parseError(res)
++  return (await res.json()) as ApiVenture
++}
++
++export async function getVenture(id: string, signal?: AbortSignal): Promise<ApiVenture> {
++  const res = await fetch(`${apiBaseUrl()}/ventures/${encodeURIComponent(id)}`, { signal })
++  if (res.status !== 200) throw await parseError(res)
++  return (await res.json()) as ApiVenture
++}
+diff --git a/apps/web/src/pages/agent-chat.tsx b/apps/web/src/pages/agent-chat.tsx
+index de692a1..23f5295 100644
+--- a/apps/web/src/pages/agent-chat.tsx
++++ b/apps/web/src/pages/agent-chat.tsx
+@@ -1,19 +1,40 @@
++import { useRef, useState, type FormEvent } from 'react'
+ import { useOutletContext } from 'react-router-dom'
+ import { Button } from '@/components/ui/button'
+ import { Input } from '@/components/ui/input'
+-import { chatMessages, type Agent } from '@/fixtures/agents'
++import { chatMessages, type Agent, type ChatMessage } from '@/fixtures/agents'
+ import { cn } from '@/lib/utils'
+ 
+ export function AgentChatPage() {
+   const { agent } = useOutletContext<{ agent: Agent }>()
+-  const messages = chatMessages.filter((message) => message.agentId === agent.id)
++  const [sent, setSent] = useState<ChatMessage[]>([])
++  const [draft, setDraft] = useState('')
++  const [error, setError] = useState<string | null>(null)
++  const inputRef = useRef<HTMLInputElement>(null)
++  const messages = [...chatMessages.filter((message) => message.agentId === agent.id), ...sent]
++
++  function handleSubmit(event: FormEvent<HTMLFormElement>) {
++    event.preventDefault()
++    const text = draft.trim()
++    if (!text) {
++      setError('Write a message before sending.')
++      return
++    }
++    setError(null)
++    setSent((current) => [
++      ...current,
++      { id: `${agent.id}-sent-${current.length + 1}`, agentId: agent.id, author: 'user', text },
++    ])
++    setDraft('')
++    inputRef.current?.focus()
++  }
+ 
+   return (
+     <section aria-label="Chat" className="space-y-4">
+       {messages.length === 0 ? (
+         <p className="text-muted-foreground">No messages yet.</p>
+       ) : (
+         <ul className="space-y-3">
+           {messages.map((message) => (
+             <li
+               key={message.id}
+@@ -21,20 +42,34 @@ export function AgentChatPage() {
+                 'max-w-prose rounded-xl border p-3 text-sm',
+                 message.author === 'user' ? 'ml-auto bg-muted' : 'bg-card',
+               )}
+             >
+               <div className="font-medium">{message.author === 'user' ? 'You' : agent.name}</div>
+               <p>{message.text}</p>
+             </li>
+           ))}
+         </ul>
+       )}
+-      <div className="space-y-2">
++      <form aria-label="Send a message" onSubmit={handleSubmit} noValidate className="space-y-2">
+         <div className="flex gap-2">
+-          <Input aria-label="Message" placeholder="Write a message" disabled />
+-          <Button disabled>Send</Button>
++          <Input
++            ref={inputRef}
++            aria-label="Message"
++            placeholder="Write a message"
++            value={draft}
++            onChange={(event) => setDraft(event.target.value)}
++            aria-invalid={error ? true : undefined}
++          />
++          <Button type="submit">Send</Button>
+         </div>
+-        <p className="text-sm text-muted-foreground">Chat is not connected yet.</p>
+-      </div>
++        {error && (
++          <p role="alert" className="text-sm text-destructive">
++            {error}
++          </p>
++        )}
++        <p className="text-sm text-muted-foreground">
++          Messages stay in this browser session. The agent is not connected yet.
++        </p>
++      </form>
+     </section>
+   )
+ }
+diff --git a/apps/web/src/pages/agent-settings.tsx b/apps/web/src/pages/agent-settings.tsx
+index dde6420..8a7129e 100644
+--- a/apps/web/src/pages/agent-settings.tsx
++++ b/apps/web/src/pages/agent-settings.tsx
+@@ -1,31 +1,124 @@
++import { useState, type FormEvent } from 'react'
+ import { useOutletContext } from 'react-router-dom'
+-import type { Agent } from '@/fixtures/agents'
++import { Button } from '@/components/ui/button'
++import { Label } from '@/components/ui/label'
++import { Textarea } from '@/components/ui/textarea'
++import { permissionOptions, roleOptions, type Agent } from '@/fixtures/agents'
++
++type FieldErrors = { personality?: string; permissions?: string }
++
++function AgentSettingsForm({ agent }: { agent: Agent }) {
++  const [role, setRole] = useState(agent.role)
++  const [personality, setPersonality] = useState(agent.personality)
++  const [permissions, setPermissions] = useState<string[]>(agent.permissions)
++  const [errors, setErrors] = useState<FieldErrors>({})
++  const [saved, setSaved] = useState(false)
++
++  function togglePermission(permission: string, checked: boolean) {
++    setPermissions((current) =>
++      checked ? [...current, permission] : current.filter((item) => item !== permission),
++    )
++    setSaved(false)
++  }
++
++  function handleSubmit(event: FormEvent<HTMLFormElement>) {
++    event.preventDefault()
++    const next: FieldErrors = {}
++    if (!personality.trim()) next.personality = 'Personality is required.'
++    if (permissions.length === 0) next.permissions = 'Select at least one permission.'
++    setErrors(next)
++    setSaved(Object.keys(next).length === 0)
++  }
++
++  function handleReset() {
++    setRole(agent.role)
++    setPersonality(agent.personality)
++    setPermissions(agent.permissions)
++    setErrors({})
++    setSaved(false)
++  }
++
++  return (
++    <form aria-label="Agent settings" onSubmit={handleSubmit} noValidate className="max-w-xl space-y-6">
++      <div className="space-y-2">
++        <Label htmlFor="settings-role">Role</Label>
++        <select
++          id="settings-role"
++          name="role"
++          value={role}
++          onChange={(event) => {
++            setRole(event.target.value)
++            setSaved(false)
++          }}
++          className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
++        >
++          {roleOptions.map((option) => (
++            <option key={option}>{option}</option>
++          ))}
++        </select>
++      </div>
++
++      <div className="space-y-2">
++        <Label htmlFor="settings-personality">Personality</Label>
++        <Textarea
++          id="settings-personality"
++          name="personality"
++          value={personality}
++          onChange={(event) => {
++            setPersonality(event.target.value)
++            setSaved(false)
++          }}
++          aria-invalid={errors.personality ? true : undefined}
++          aria-describedby={errors.personality ? 'settings-personality-error' : undefined}
++        />
++        {errors.personality && (
++          <p id="settings-personality-error" className="text-sm text-destructive">
++            {errors.personality}
++          </p>
++        )}
++      </div>
++
++      <fieldset className="space-y-2">
++        <legend className="mb-2 text-sm font-medium">Permissions</legend>
++        {permissionOptions.map((permission) => (
++          <Label key={permission} className="font-normal">
++            <input
++              type="checkbox"
++              name="permissions"
++              value={permission}
++              checked={permissions.includes(permission)}
++              onChange={(event) => togglePermission(permission, event.target.checked)}
++              className="size-4 accent-primary"
++            />
++            {permission}
++          </Label>
++        ))}
++        {errors.permissions && <p className="text-sm text-destructive">{errors.permissions}</p>}
++      </fieldset>
++
++      <div className="space-y-2">
++        <div className="flex gap-2">
++          <Button type="submit">Save changes</Button>
++          <Button type="button" variant="outline" onClick={handleReset}>
++            Reset
++          </Button>
++        </div>
++        {saved && (
++          <p role="status" className="text-sm text-muted-foreground">
++            Settings saved for this session.
++          </p>
++        )}
++      </div>
++    </form>
++  )
++}
+ 
+ export function AgentSettingsPage() {
+   const { agent } = useOutletContext<{ agent: Agent }>()
+ 
+   return (
+     <section aria-label="Settings">
+-      <dl className="space-y-4 text-sm">
+-        <div>
+-          <dt className="font-medium">Role</dt>
+-          <dd className="text-muted-foreground">{agent.role}</dd>
+-        </div>
+-        <div>
+-          <dt className="font-medium">Personality</dt>
+-          <dd className="text-muted-foreground">{agent.personality}</dd>
+-        </div>
+-        <div>
+-          <dt className="font-medium">Permissions</dt>
+-          <dd className="text-muted-foreground">
+-            <ul className="list-inside list-disc">
+-              {agent.permissions.map((permission) => (
+-                <li key={permission}>{permission}</li>
+-              ))}
+-            </ul>
+-          </dd>
+-        </div>
+-      </dl>
++      <AgentSettingsForm key={agent.id} agent={agent} />
+     </section>
+   )
+ }
+diff --git a/apps/web/src/pages/new-agent.tsx b/apps/web/src/pages/new-agent.tsx
+index 3423205..1297178 100644
+--- a/apps/web/src/pages/new-agent.tsx
++++ b/apps/web/src/pages/new-agent.tsx
+@@ -1,57 +1,99 @@
++import { useState, type FormEvent } from 'react'
+ import { AgentAvatar } from '@/components/agent-avatar'
+ import { PageHeader } from '@/components/page-header'
+ import { Button } from '@/components/ui/button'
+ import { Label } from '@/components/ui/label'
+ import { Textarea } from '@/components/ui/textarea'
+ import { avatarOptions, permissionOptions, roleOptions } from '@/fixtures/agents'
+ 
++type FieldErrors = { personality?: string; permissions?: string }
++
+ export function NewAgentPage() {
++  const [role, setRole] = useState(roleOptions[0])
++  const [personality, setPersonality] = useState('')
++  const [permissions, setPermissions] = useState<string[]>([])
++  const [errors, setErrors] = useState<FieldErrors>({})
++  const [created, setCreated] = useState(false)
++
++  function handleSubmit(event: FormEvent<HTMLFormElement>) {
++    event.preventDefault()
++    const next: FieldErrors = {}
++    if (!personality.trim()) next.personality = 'Personality is required.'
++    if (permissions.length === 0) next.permissions = 'Select at least one permission.'
++    setErrors(next)
++    setCreated(Object.keys(next).length === 0)
++  }
++
+   return (
+     <section className="space-y-6">
+       <PageHeader title="Create agent" description="Describe the agent you want on your team." />
+       <form
+         aria-label="Create agent"
+         className="max-w-xl space-y-6"
+-        onSubmit={(event) => event.preventDefault()}
++        onSubmit={handleSubmit}
++        noValidate
+       >
+         <div className="space-y-2">
+           <Label htmlFor="agent-role">Role</Label>
+           <select
+             id="agent-role"
+             name="role"
++            value={role}
++            onChange={(event) => setRole(event.target.value)}
+             className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+           >
+             {roleOptions.map((role) => (
+               <option key={role}>{role}</option>
+             ))}
+           </select>
+         </div>
+ 
+         <div className="space-y-2">
+           <Label htmlFor="agent-personality">Personality</Label>
+-          <Textarea id="agent-personality" name="personality" />
++          <Textarea
++            id="agent-personality"
++            name="personality"
++            value={personality}
++            onChange={(event) => setPersonality(event.target.value)}
++            aria-invalid={errors.personality ? true : undefined}
++            aria-describedby={errors.personality ? 'agent-personality-error' : undefined}
++          />
++          {errors.personality && (
++            <p id="agent-personality-error" className="text-sm text-destructive">
++              {errors.personality}
++            </p>
++          )}
+         </div>
+ 
+         <fieldset className="space-y-2">
+           <legend className="mb-2 text-sm font-medium">Permissions</legend>
+           {permissionOptions.map((permission) => (
+             <Label key={permission} className="font-normal">
+               <input
+                 type="checkbox"
+                 name="permissions"
+                 value={permission}
++                checked={permissions.includes(permission)}
++                onChange={(event) =>
++                  setPermissions((current) =>
++                    event.target.checked
++                      ? [...current, permission]
++                      : current.filter((item) => item !== permission),
++                  )
++                }
+                 className="size-4 accent-primary"
+               />
+               {permission}
+             </Label>
+           ))}
++          {errors.permissions && <p className="text-sm text-destructive">{errors.permissions}</p>}
+         </fieldset>
+ 
+         <fieldset>
+           <legend className="mb-2 text-sm font-medium">Avatar</legend>
+           <div className="flex flex-wrap gap-4">
+             {avatarOptions.map(({ value, label }, index) => (
+               <Label key={value} className="font-normal">
+                 <input
+                   type="radio"
+                   name="avatar"
+@@ -60,19 +102,21 @@ export function NewAgentPage() {
+                   className="size-4 accent-primary"
+                 />
+                 <AgentAvatar avatar={value} />
+                 {label}
+               </Label>
+             ))}
+           </div>
+         </fieldset>
+ 
+         <div className="space-y-2">
+-          <Button type="submit" disabled>
+-            Create agent
+-          </Button>
+-          <p className="text-sm text-muted-foreground">Saving agents is not available yet.</p>
++          <Button type="submit">Create agent</Button>
++          {created && (
++            <p role="status" className="text-sm text-muted-foreground">
++              Agent draft created. Saving agents to the server is not available yet.
++            </p>
++          )}
+         </div>
+       </form>
+     </section>
+   )
+ }
+diff --git a/apps/web/src/pages/venture-workspace.test.tsx b/apps/web/src/pages/venture-workspace.test.tsx
+new file mode 100644
+index 0000000..1d0c381
+--- /dev/null
++++ b/apps/web/src/pages/venture-workspace.test.tsx
+@@ -0,0 +1,362 @@
++import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
++import { MemoryRouter } from 'react-router-dom'
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++import App from '@/App'
++import type { ApiStage, ApiVenture } from '@/lib/api'
++import { venture, type StageKind, type StageStatus } from '@/fixtures/venture'
++
++const kinds: StageKind[] = ['research', 'prd', 'architecture', 'sdlc_run', 'staging', 'change_request']
++
++function apiVenture(overrides: Partial<ApiVenture> = {}): ApiVenture {
++  const stages: ApiStage[] = kinds.map((kind) => ({
++    id: `stage-${kind}`,
++    venture_id: 'v-1',
++    kind,
++    status: 'pending',
++    created_at: '2026-12-01T10:00:00Z',
++    updated_at: '2026-12-01T10:00:00Z',
++  }))
++  return {
++    id: 'v-1',
++    name: 'Pet Spa',
++    description: 'Mobile grooming for pets',
++    created_at: '2026-12-01T10:00:00Z',
++    updated_at: '2026-12-01T10:00:00Z',
++    stages,
++    ...overrides,
++  }
++}
++
++const json = (status: number, body: unknown) =>
++  Promise.resolve(new Response(JSON.stringify(body), { status }))
++const never = () => new Promise<Response>(() => {})
++
++type Handlers = {
++  post?: (init: RequestInit) => Promise<Response>
++  get?: (url: string) => Promise<Response>
++}
++
++function stubApi({ post = never, get = never }: Handlers = {}) {
++  const fetchMock = vi.fn((input: RequestInfo | URL, init: RequestInit = {}) => {
++    const url = String(input)
++    if (url === '/api/ventures' && init.method === 'POST') return post(init)
++    if (url.startsWith('/api/ventures/')) return get(url)
++    return never()
++  })
++  vi.stubGlobal('fetch', fetchMock)
++  return fetchMock
++}
++
++const postCalls = (fetchMock: ReturnType<typeof stubApi>) =>
++  fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
++
++function renderVentures() {
++  return render(
++    <MemoryRouter initialEntries={['/ventures']}>
++      <App />
++    </MemoryRouter>,
++  )
++}
++
++const page = () => within(screen.getByRole('main'))
++const section = (name: string) => within(page().getByRole('region', { name }))
++const nameField = () => section('Idea intake').getByRole('textbox', { name: 'Venture name' })
++const ideaField = () => section('Idea intake').getByRole('textbox', { name: 'Your idea' })
++const submitButton = () => section('Idea intake').getByRole('button', { name: /Submit idea|Submitting/ })
++
++function fillAndSubmit(name: string, idea = '') {
++  fireEvent.change(nameField(), { target: { value: name } })
++  fireEvent.change(ideaField(), { target: { value: idea } })
++  fireEvent.click(submitButton())
++}
++
++async function createVentureViaUi(get?: Handlers['get'], body: ApiVenture = apiVenture()) {
++  const fetchMock = stubApi({ post: () => json(201, body), get })
++  renderVentures()
++  fillAndSubmit('Pet Spa', 'Mobile grooming for pets')
++  await screen.findByText('Venture created.')
++  return fetchMock
++}
++
++beforeEach(() => {
++  stubApi()
++})
++
++afterEach(() => {
++  cleanup()
++  vi.unstubAllGlobals()
++  vi.restoreAllMocks()
++})
++
++describe('venture creation', () => {
++  it('test_valid_submit_renders_api_stages_in_order_with_titles', async () => {
++    await createVentureViaUi()
++    const items = section('Workflow stages').getAllByRole('listitem')
++    expect(items.map((item) => item.textContent)).toEqual([
++      'ResearchPending',
++      'Product requirementsPending',
++      'ArchitecturePending',
++      'SDLC runPending',
++      'StagingPending',
++      'Change requestPending',
++    ])
++    expect(screen.getAllByRole('status').some((el) => el.textContent === 'Venture created.')).toBe(true)
++  })
++
++  it('test_valid_submit_shows_empty_artifacts_and_approvals_and_created_log_entry', async () => {
++    await createVentureViaUi()
++    expect(section('Artifacts').getByText('No artifacts yet.')).toBeTruthy()
++    expect(section('Approvals').getByText('No pending approvals.')).toBeTruthy()
++    const log = section('Execution monitoring').getAllByRole('listitem')
++    expect(log).toHaveLength(1)
++    expect(log[0].textContent).toContain('Venture "Pet Spa" created.')
++  })
++
++  it('test_valid_submit_updates_header_and_clears_form', async () => {
++    await createVentureViaUi()
++    expect(page().getByRole('heading', { level: 1 }).parentElement?.textContent).toContain(
++      'Pet Spa: Mobile grooming for pets',
++    )
++    expect((nameField() as HTMLInputElement).value).toBe('')
++    expect((ideaField() as HTMLTextAreaElement).value).toBe('')
++  })
++
++  it('test_empty_stages_array_shows_no_stages_yet', async () => {
++    await createVentureViaUi(undefined, apiVenture({ stages: [] }))
++    expect(section('Workflow stages').getByText('No stages yet.')).toBeTruthy()
++  })
++
++  it('test_unknown_stage_kind_falls_back_to_kind_string', async () => {
++    const body = apiVenture()
++    body.stages = [{ ...body.stages[0], kind: 'mystery_stage' as StageKind }]
++    await createVentureViaUi(undefined, body)
++    expect(section('Workflow stages').getByText('mystery_stage')).toBeTruthy()
++  })
++})
++
++describe('refresh status', () => {
++  it('test_refresh_status_hidden_before_venture_created', () => {
++    renderVentures()
++    expect(page().queryByRole('button', { name: 'Refresh status' })).toBeNull()
++  })
++
++  it('test_refresh_status_updates_stage_badge', async () => {
++    const refreshed = apiVenture()
++    refreshed.stages[0].status = 'approved' as StageStatus
++    const fetchMock = await createVentureViaUi(() => json(200, refreshed))
++    fireEvent.click(section('Workflow stages').getByRole('button', { name: 'Refresh status' }))
++    await waitFor(() =>
++      expect(section('Workflow stages').getAllByRole('listitem')[0].textContent).toBe('ResearchApproved'),
++    )
++    expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain('/api/ventures/v-1')
++  })
++
++  it('test_refresh_status_button_disabled_and_reads_refreshing_while_pending', async () => {
++    await createVentureViaUi(never)
++    fireEvent.click(section('Workflow stages').getByRole('button', { name: 'Refresh status' }))
++    const button = await section('Workflow stages').findByRole('button', { name: 'Refreshing…' })
++    expect(button.hasAttribute('disabled')).toBe(true)
++  })
++
++  it('test_refresh_status_button_is_outside_stage_list', async () => {
++    await createVentureViaUi()
++    const button = section('Workflow stages').getByRole('button', { name: 'Refresh status' })
++    const list = section('Workflow stages').getByRole('list')
++    expect(list.contains(button)).toBe(false)
++    for (const item of within(list).getAllByRole('listitem')) {
++      expect(item.textContent).not.toContain('Refresh')
++    }
++  })
++})
++
++describe('local approvals', () => {
++  const approve = () =>
++    fireEvent.click(section('Approvals').getByRole('button', { name: /^Approve: / }))
++  const reject = () =>
++    fireEvent.click(section('Approvals').getByRole('button', { name: /^Reject: / }))
++  const architectureStage = () =>
++    section('Workflow stages')
++      .getAllByRole('listitem')
++      .find((item) => item.textContent?.startsWith('Architecture'))
++
++  it('test_approve_architecture_approval_updates_stage_log_and_pending_list', () => {
++    renderVentures()
++    approve()
++    expect(section('Approvals').queryByText('Approve the architecture proposal')).toBeNull()
++    expect(section('Approvals').getByText('No pending approvals.')).toBeTruthy()
++    expect(architectureStage()?.textContent).toBe('ArchitectureApproved')
++    const log = section('Execution monitoring').getAllByRole('listitem')
++    expect(log[log.length - 1].textContent).toContain('Approve the architecture proposal: approved.')
++  })
++
++  it('test_reject_architecture_approval_marks_stage_rejected_and_logs', () => {
++    renderVentures()
++    reject()
++    expect(architectureStage()?.textContent).toBe('ArchitectureRejected')
++    const log = section('Execution monitoring').getAllByRole('listitem')
++    expect(log[log.length - 1].textContent).toContain('Approve the architecture proposal: rejected.')
++  })
++
++  it('test_approval_buttons_have_accessible_names_including_title', () => {
++    renderVentures()
++    const pending = venture.approvals.filter(({ status }) => status === 'pending')
++    expect(pending.length).toBeGreaterThan(0)
++    for (const approval of pending) {
++      for (const action of ['Approve', 'Reject']) {
++        const button = section('Approvals').getByRole('button', { name: new RegExp(`^${action}: ${approval.title}`) })
++        expect(button.getAttribute('aria-label')).toContain(approval.title)
++      }
++    }
++  })
++
++  it('test_approve_reject_makes_no_network_call', () => {
++    const fetchMock = stubApi()
++    renderVentures()
++    approve()
++    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual(['/api/health'])
++    cleanup()
++    const secondMock = stubApi()
++    renderVentures()
++    reject()
++    expect(secondMock.mock.calls.map(([url]) => String(url))).toEqual(['/api/health'])
++    expect(secondMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false)
++  })
++
++  it('test_approvals_helper_text_states_browser_session_only', () => {
++    renderVentures()
++    expect(
++      section('Approvals').getByText(
++        'Approval decisions are kept in this browser session until the approval service is connected.',
++      ),
++    ).toBeTruthy()
++  })
++
++  it('test_approval_does_not_mutate_shared_venture_fixture', () => {
++    const before = structuredClone(venture)
++    renderVentures()
++    approve()
++    cleanup()
++    renderVentures()
++    expect(section('Approvals').getByText('Approve the architecture proposal')).toBeTruthy()
++    expect(venture).toEqual(before)
++  })
++})
++
++describe('mount and regression', () => {
++  it('test_venture_page_makes_no_fetch_on_mount', () => {
++    const fetchMock = stubApi()
++    renderVentures()
++    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual(['/api/health'])
++    for (const name of ['Idea intake', 'Workflow stages', 'Artifacts', 'Approvals', 'Execution monitoring']) {
++      expect(page().getByRole('region', { name })).toBeTruthy()
++    }
++  })
++
++  it('test_existing_five_sections_and_stage_order_still_pass', () => {
++    renderVentures()
++    for (const name of ['Idea intake', 'Workflow stages', 'Artifacts', 'Approvals', 'Execution monitoring']) {
++      expect(page().getByRole('region', { name })).toBeTruthy()
++    }
++    expect(section('Workflow stages').getAllByRole('listitem').map((item) => item.textContent)).toEqual([
++      'ResearchApproved',
++      'Product requirementsApproved',
++      'ArchitectureAwaiting approval',
++      'SDLC runPending',
++      'StagingPending',
++      'Change requestPending',
++    ])
++  })
++})
++
++describe('validation and error states', () => {
++  it.each(['', '   '])('test_venture_submit_with_empty_or_whitespace_name_shows_error_and_no_post %#', (value) => {
++    const fetchMock = stubApi()
++    renderVentures()
++    fillAndSubmit(value, 'An idea')
++    const message = section('Idea intake').getByText('Enter a venture name.')
++    expect(nameField().getAttribute('aria-invalid')).toBe('true')
++    expect(nameField().getAttribute('aria-describedby')).toBe(message.id)
++    expect(postCalls(fetchMock)).toHaveLength(0)
++  })
++
++  it('test_venture_name_201_chars_rejected_200_chars_accepted', () => {
++    const fetchMock = stubApi()
++    renderVentures()
++    fillAndSubmit('a'.repeat(201))
++    expect(section('Idea intake').getByText('Venture name must be 200 characters or fewer.')).toBeTruthy()
++    expect(postCalls(fetchMock)).toHaveLength(0)
++    fillAndSubmit('a'.repeat(200))
++    expect(postCalls(fetchMock)).toHaveLength(1)
++    expect(section('Idea intake').queryByText('Venture name must be 200 characters or fewer.')).toBeNull()
++  })
++
++  it('test_venture_idea_5001_chars_rejected_5000_accepted', () => {
++    const fetchMock = stubApi()
++    renderVentures()
++    fillAndSubmit('Pet Spa', 'a'.repeat(5001))
++    expect(section('Idea intake').getByText('Idea must be 5,000 characters or fewer.')).toBeTruthy()
++    expect(postCalls(fetchMock)).toHaveLength(0)
++    fillAndSubmit('Pet Spa', 'a'.repeat(5000))
++    expect(postCalls(fetchMock)).toHaveLength(1)
++  })
++
++  it('test_venture_submit_button_reads_submitting_and_is_disabled_while_pending', () => {
++    const fetchMock = stubApi()
++    renderVentures()
++    fillAndSubmit('Pet Spa', 'idea')
++    const button = section('Idea intake').getByRole('button', { name: 'Submitting…' })
++    expect(button.hasAttribute('disabled')).toBe(true)
++    fireEvent.click(button)
++    expect(postCalls(fetchMock)).toHaveLength(1)
++  })
++
++  it('test_venture_api_envelope_error_shows_alert_and_keeps_form_values', async () => {
++    stubApi({
++      post: () => json(422, { error: { code: 'validation_error', message: 'Name is not allowed.' } }),
++    })
++    renderVentures()
++    fillAndSubmit('Pet Spa', 'My idea')
++    const alert = await section('Idea intake').findByRole('alert')
++    expect(alert.textContent).toBe('Name is not allowed.')
++    expect((nameField() as HTMLInputElement).value).toBe('Pet Spa')
++    expect((ideaField() as HTMLTextAreaElement).value).toBe('My idea')
++  })
++
++  it('test_venture_network_failure_shows_could_not_reach_api', async () => {
++    stubApi({ post: () => Promise.reject(new TypeError('Failed to fetch')) })
++    renderVentures()
++    fillAndSubmit('Pet Spa', 'My idea')
++    const alert = await section('Idea intake').findByRole('alert')
++    expect(alert.textContent).toBe('Could not reach the API. Check that it is running and try again.')
++    expect((nameField() as HTMLInputElement).value).toBe('Pet Spa')
++    expect((ideaField() as HTMLTextAreaElement).value).toBe('My idea')
++  })
++
++  it('test_venture_refresh_error_shows_inline_alert_and_keeps_stages', async () => {
++    await createVentureViaUi(() => json(404, { error: { code: 'venture.not_found', message: 'Venture not found.' } }))
++    const before = section('Workflow stages').getAllByRole('listitem').map((item) => item.textContent)
++    fireEvent.click(section('Workflow stages').getByRole('button', { name: 'Refresh status' }))
++    const alert = await section('Workflow stages').findByRole('alert')
++    expect(alert.textContent).toBe('Venture not found.')
++    expect(section('Workflow stages').getAllByRole('listitem').map((item) => item.textContent)).toEqual(before)
++    const button = section('Workflow stages').getByRole('button', { name: 'Refresh status' })
++    expect(button.hasAttribute('disabled')).toBe(false)
++  })
++
++  it('test_venture_unmount_during_pending_submit_aborts_without_state_warning', () => {
++    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
++    let signal: AbortSignal | null | undefined
++    stubApi({
++      post: (init) => {
++        signal = init.signal
++        return never()
++      },
++    })
++    const { unmount } = renderVentures()
++    fillAndSubmit('Pet Spa', 'idea')
++    expect(signal?.aborted).toBe(false)
++    unmount()
++    expect(signal?.aborted).toBe(true)
++    expect(errorSpy).not.toHaveBeenCalled()
++  })
++})
+diff --git a/apps/web/src/pages/venture-workspace.tsx b/apps/web/src/pages/venture-workspace.tsx
+index a24c348..884fa11 100644
+--- a/apps/web/src/pages/venture-workspace.tsx
++++ b/apps/web/src/pages/venture-workspace.tsx
+@@ -1,88 +1,318 @@
+-import { useId, type ReactNode } from 'react'
++import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+ import { PageHeader } from '@/components/page-header'
+ import { StatusBadge } from '@/components/status-badge'
+ import { Button } from '@/components/ui/button'
++import { Input } from '@/components/ui/input'
+ import { Label } from '@/components/ui/label'
+ import { Textarea } from '@/components/ui/textarea'
+-import { venture } from '@/fixtures/venture'
++import { createVenture, getVenture, ApiRequestError, type ApiStage, type ApiVenture } from '@/lib/api'
++import { stageTitles, venture as fixtureVenture, type Venture } from '@/fixtures/venture'
++
++const NAME_MAX = 200
++const IDEA_MAX = 5000
++const UNREACHABLE_MESSAGE = 'Could not reach the API. Check that it is running and try again.'
+ 
+ function Section({ title, children }: { title: string; children: ReactNode }) {
+   const headingId = useId()
+   return (
+     <section aria-labelledby={headingId} className="space-y-3">
+       <h2 id={headingId} className="text-lg font-semibold">
+         {title}
+       </h2>
+       {children}
+     </section>
+   )
+ }
+ 
++function toStages(stages: ApiStage[]): Venture['stages'] {
++  return stages.map((stage) => ({
++    kind: stage.kind,
++    title: stageTitles[stage.kind] ?? stage.kind,
++    status: stage.status,
++  }))
++}
++
++function toVenture(created: ApiVenture): Venture {
++  return {
++    id: created.id,
++    name: created.name,
++    description: created.description ?? '',
++    stages: toStages(created.stages),
++    artifacts: [],
++    approvals: [],
++    executionLog: [
++      { id: 'log-created', time: timestamp(), message: `Venture "${created.name}" created.` },
++    ],
++  }
++}
++
++function timestamp() {
++  return new Date().toISOString().slice(0, 16).replace('T', ' ')
++}
++
++function errorMessage(error: unknown) {
++  return error instanceof ApiRequestError ? error.message : UNREACHABLE_MESSAGE
++}
++
++type FieldErrors = { name?: string; idea?: string }
++
++function validate(name: string, idea: string): FieldErrors {
++  const errors: FieldErrors = {}
++  if (name.length === 0) errors.name = 'Enter a venture name.'
++  else if (name.length > NAME_MAX) errors.name = 'Venture name must be 200 characters or fewer.'
++  if (idea.length > IDEA_MAX) errors.idea = 'Idea must be 5,000 characters or fewer.'
++  return errors
++}
++
+ export function VentureWorkspacePage() {
++  const [venture, setVenture] = useState<Venture>(() => structuredClone(fixtureVenture))
++  const [apiVentureId, setApiVentureId] = useState<string | null>(null)
++  const [name, setName] = useState('')
++  const [idea, setIdea] = useState('')
++  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
++  const [submitting, setSubmitting] = useState(false)
++  const [submitError, setSubmitError] = useState<string | null>(null)
++  const [created, setCreated] = useState(false)
++  const [refreshing, setRefreshing] = useState(false)
++  const [refreshError, setRefreshError] = useState<string | null>(null)
++  const submitController = useRef<AbortController | null>(null)
++  const refreshController = useRef<AbortController | null>(null)
++  const nameId = useId()
++  const nameErrorId = useId()
++  const ideaId = useId()
++  const ideaErrorId = useId()
++
++  useEffect(
++    () => () => {
++      submitController.current?.abort()
++      refreshController.current?.abort()
++    },
++    [],
++  )
++
+   const pendingApprovals = venture.approvals.filter((approval) => approval.status === 'pending')
+ 
++  function handleSubmit(event: FormEvent<HTMLFormElement>) {
++    event.preventDefault()
++    if (submitting) return
++    const trimmedName = name.trim()
++    const trimmedIdea = idea.trim()
++    const errors = validate(trimmedName, trimmedIdea)
++    setFieldErrors(errors)
++    if (errors.name || errors.idea) return
++
++    const controller = new AbortController()
++    submitController.current = controller
++    setSubmitting(true)
++    setSubmitError(null)
++    setCreated(false)
++    createVenture({ name: trimmedName, description: trimmedIdea }, controller.signal).then(
++      (result) => {
++        if (controller.signal.aborted) return
++        setVenture(toVenture(result))
++        setApiVentureId(result.id)
++        setName('')
++        setIdea('')
++        setRefreshError(null)
++        setCreated(true)
++        setSubmitting(false)
++      },
++      (error: unknown) => {
++        if (controller.signal.aborted) return
++        setSubmitError(errorMessage(error))
++        setSubmitting(false)
++      },
++    )
++  }
++
++  function handleRefresh() {
++    if (apiVentureId === null || refreshing) return
++    const controller = new AbortController()
++    refreshController.current = controller
++    setRefreshing(true)
++    setRefreshError(null)
++    getVenture(apiVentureId, controller.signal).then(
++      (result) => {
++        if (controller.signal.aborted) return
++        setVenture((current) => ({ ...current, stages: toStages(result.stages) }))
++        setRefreshing(false)
++      },
++      (error: unknown) => {
++        if (controller.signal.aborted) return
++        setRefreshError(errorMessage(error))
++        setRefreshing(false)
++      },
++    )
++  }
++
++  function decide(approvalId: string, decision: 'approved' | 'rejected') {
++    setVenture((current) => {
++      const approval = current.approvals.find((item) => item.id === approvalId)
++      if (!approval) return current
++      return {
++        ...current,
++        approvals: current.approvals.map((item) =>
++          item.id === approvalId ? { ...item, status: decision } : item,
++        ),
++        stages: current.stages.map((stage) =>
++          stage.kind === approval.stage ? { ...stage, status: decision } : stage,
++        ),
++        executionLog: [
++          ...current.executionLog,
++          {
++            id: `log-decision-${current.executionLog.length + 1}`,
++            time: timestamp(),
++            message: `${approval.title}: ${decision}.`,
++          },
++        ],
++      }
++    })
++  }
++
+   return (
+     <div className="space-y-8">
+       <PageHeader
+         title="Venture Workspace"
+-        description={`${venture.name}: ${venture.description}`}
++        description={venture.description ? `${venture.name}: ${venture.description}` : venture.name}
+       />
+ 
+       <Section title="Idea intake">
+-        <div className="max-w-xl space-y-2">
+-          <Label htmlFor="venture-idea">Your idea</Label>
+-          <Textarea id="venture-idea" />
+-          <Button disabled>Submit idea</Button>
+-        </div>
++        <form aria-label="Idea intake form" onSubmit={handleSubmit} noValidate className="max-w-xl space-y-3">
++          <div className="space-y-2">
++            <Label htmlFor={nameId}>Venture name</Label>
++            <Input
++              id={nameId}
++              value={name}
++              onChange={(event) => setName(event.target.value)}
++              aria-invalid={fieldErrors.name ? true : undefined}
++              aria-describedby={fieldErrors.name ? nameErrorId : undefined}
++            />
++            {fieldErrors.name && (
++              <p id={nameErrorId} className="text-sm text-destructive">
++                {fieldErrors.name}
++              </p>
++            )}
++          </div>
++          <div className="space-y-2">
++            <Label htmlFor={ideaId}>Your idea</Label>
++            <Textarea
++              id={ideaId}
++              value={idea}
++              onChange={(event) => setIdea(event.target.value)}
++              aria-invalid={fieldErrors.idea ? true : undefined}
++              aria-describedby={fieldErrors.idea ? ideaErrorId : undefined}
++            />
++            {fieldErrors.idea && (
++              <p id={ideaErrorId} className="text-sm text-destructive">
++                {fieldErrors.idea}
++              </p>
++            )}
++          </div>
++          <Button type="submit" disabled={submitting}>
++            {submitting ? 'Submitting…' : 'Submit idea'}
++          </Button>
++          {submitError && (
++            <p role="alert" className="text-sm text-destructive">
++              {submitError}
++            </p>
++          )}
++          <p role="status" className="text-sm text-muted-foreground">
++            {created ? 'Venture created.' : ''}
++          </p>
++        </form>
+       </Section>
+ 
+       <Section title="Workflow stages">
+-        <ol className="divide-y rounded-xl border">
+-          {venture.stages.map((stage) => (
+-            <li key={stage.kind} className="flex items-center justify-between gap-3 p-3 text-sm">
+-              <span className="font-medium">{stage.title}</span>
+-              <StatusBadge status={stage.status} />
+-            </li>
+-          ))}
+-        </ol>
++        {apiVentureId !== null && (
++          <Button type="button" variant="outline" onClick={handleRefresh} disabled={refreshing}>
++            {refreshing ? 'Refreshing…' : 'Refresh status'}
++          </Button>
++        )}
++        {refreshError && (
++          <p role="alert" className="text-sm text-destructive">
++            {refreshError}
++          </p>
++        )}
++        {venture.stages.length === 0 ? (
++          <p className="text-muted-foreground">No stages yet.</p>
++        ) : (
++          <ol className="divide-y rounded-xl border">
++            {venture.stages.map((stage) => (
++              <li key={stage.kind} className="flex items-center justify-between gap-3 p-3 text-sm">
++                <span className="font-medium">{stage.title}</span>
++                <StatusBadge status={stage.status} />
++              </li>
++            ))}
++          </ol>
++        )}
+       </Section>
+ 
+       <Section title="Artifacts">
+-        <ul className="divide-y rounded-xl border">
+-          {venture.artifacts.map((artifact) => (
+-            <li key={artifact.id} className="space-y-1 p-3 text-sm">
+-              <div className="font-medium">{artifact.title}</div>
+-              <p className="text-muted-foreground">{artifact.summary}</p>
+-            </li>
+-          ))}
+-        </ul>
++        {venture.artifacts.length === 0 ? (
++          <p className="text-muted-foreground">No artifacts yet.</p>
++        ) : (
++          <ul className="divide-y rounded-xl border">
++            {venture.artifacts.map((artifact) => (
++              <li key={artifact.id} className="space-y-1 p-3 text-sm">
++                <div className="font-medium">{artifact.title}</div>
++                <p className="text-muted-foreground">{artifact.summary}</p>
++              </li>
++            ))}
++          </ul>
++        )}
+       </Section>
+ 
+       <Section title="Approvals">
++        <p className="text-sm text-muted-foreground">
++          Approval decisions are kept in this browser session until the approval service is connected.
++        </p>
+         {pendingApprovals.length === 0 ? (
+           <p className="text-muted-foreground">No pending approvals.</p>
+         ) : (
+           <ul className="divide-y rounded-xl border">
+             {pendingApprovals.map((approval) => (
+               <li key={approval.id} className="flex items-center justify-between gap-3 p-3 text-sm">
+                 <span className="font-medium">{approval.title}</span>
+-                <StatusBadge status={approval.status} />
++                <span className="flex items-center gap-2">
++                  <StatusBadge status={approval.status} />
++                  <Button
++                    type="button"
++                    size="sm"
++                    aria-label={`Approve: ${approval.title}`}
++                    onClick={() => decide(approval.id, 'approved')}
++                  >
++                    Approve
++                  </Button>
++                  <Button
++                    type="button"
++                    size="sm"
++                    variant="outline"
++                    aria-label={`Reject: ${approval.title}`}
++                    onClick={() => decide(approval.id, 'rejected')}
++                  >
++                    Reject
++                  </Button>
++                </span>
+               </li>
+             ))}
+           </ul>
+         )}
+       </Section>
+ 
+       <Section title="Execution monitoring">
+-        <ul className="divide-y rounded-xl border">
+-          {venture.executionLog.map((entry) => (
+-            <li key={entry.id} className="space-y-1 p-3 text-sm">
+-              <div>{entry.message}</div>
+-              <div className="text-muted-foreground">{entry.time}</div>
+-            </li>
+-          ))}
+-        </ul>
++        {venture.executionLog.length === 0 ? (
++          <p className="text-muted-foreground">No execution events yet.</p>
++        ) : (
++          <ul className="divide-y rounded-xl border">
++            {venture.executionLog.map((entry) => (
++              <li key={entry.id} className="space-y-1 p-3 text-sm">
++                <div>{entry.message}</div>
++                <div className="text-muted-foreground">{entry.time}</div>
++              </li>
++            ))}
++          </ul>
++        )}
+       </Section>
+     </div>
+   )
+ }
+diff --git a/apps/web/src/readme-design-status.test.ts b/apps/web/src/readme-design-status.test.ts
+new file mode 100644
+index 0000000..5db53d8
+--- /dev/null
++++ b/apps/web/src/readme-design-status.test.ts
+@@ -0,0 +1,46 @@
++import { describe, expect, it } from 'vitest'
++import readme from '../../../README.md?raw'
++
++const headerCells = ['Screen', 'Route', 'Mockup', 'Desktop (1280px)', 'Mobile (375px)', 'Notes']
++
++const screenRoutes = [
++  ['Team HQ', '`/`'],
++  ['Create agent', '`/agents/new`'],
++  ['Agent chat', '`/agents/:id`'],
++  ['Agent tasks', '`/agents/:id/tasks`'],
++  ['Agent memory', '`/agents/:id/memory`'],
++  ['Agent settings', '`/agents/:id/settings`'],
++  ['Tasks & activity', '`/tasks`'],
++  ['Venture workspace', '`/ventures`'],
++  ['Not found', '`*`'],
++]
++
++function designStatusRows(): string[][] {
++  const section = readme.split('\n## Design status\n')[1].split('\n## ')[0]
++  return section
++    .split('\n')
++    .filter((line) => line.startsWith('|'))
++    .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()))
++}
++
++describe('README design status', () => {
++  it('test_readme_design_status_lists_every_screen_with_missing_mockup', () => {
++    const [header, , ...body] = designStatusRows()
++
++    expect(header).toEqual(headerCells)
++    expect(body.map(([screen, route]) => [screen, route])).toEqual(screenRoutes)
++    for (const [, , mockup] of body) {
++      expect(mockup).toBe('Missing — not invented')
++    }
++  })
++
++  it('test_readme_desktop_mobile_cells_are_recorded_or_marked_pending', () => {
++    const [, , ...body] = designStatusRows()
++
++    expect(body).toHaveLength(screenRoutes.length)
++    for (const [, , , desktop, mobile] of body) {
++      expect(desktop).toBeTruthy()
++      expect(mobile).toBeTruthy()
++    }
++  })
++})
+diff --git a/apps/web/src/routes.test.tsx b/apps/web/src/routes.test.tsx
+index 0b56d15..dc9d044 100644
+--- a/apps/web/src/routes.test.tsx
++++ b/apps/web/src/routes.test.tsx
+@@ -25,20 +25,27 @@ const routes = [
+   '/agents/maya',
+   '/agents/maya/tasks',
+   '/agents/maya/memory',
+   '/agents/maya/settings',
+   '/agents/unknown',
+   '/tasks',
+   '/ventures',
+   '/does-not-exist',
+ ]
+ 
++const headingByPath: Record<string, string> = {
++  '/': 'Team HQ',
++  '/tasks': 'Tasks',
++  '/ventures': 'Venture Workspace',
++  '/agents/new': 'Create agent',
++}
++
+ function renderAt(path: string) {
+   return render(
+     <MemoryRouter initialEntries={[path]}>
+       <App />
+     </MemoryRouter>,
+   )
+ }
+ 
+ const mainNav = () => screen.getByRole('navigation', { name: 'Main' })
+ const page = () => within(screen.getByRole('main'))
+@@ -177,25 +184,70 @@ describe('Create Agent', () => {
+       expect(permissions.getByRole('checkbox', { name: permission })).toBeTruthy()
+     }
+ 
+     const avatars = within(page().getByRole('group', { name: 'Avatar' }))
+     expect(avatars.getAllByRole('radio')).toHaveLength(avatarOptions.length)
+     for (const { label } of avatarOptions) {
+       expect(avatars.getByRole('radio', { name: label })).toBeTruthy()
+     }
+   })
+ 
+-  it('test_create_agent_submit_is_disabled_with_helper_text', () => {
++  it('test_disabled_state_assertions_removed_from_routes_suite', () => {
++    renderAt('/agents/new')
++    expect(page().getByRole('button', { name: 'Create agent' }).hasAttribute('disabled')).toBe(false)
++    cleanup()
++    renderAt(`/agents/${agents[0].id}`)
++    expect(page().getByRole('button', { name: 'Send' }).hasAttribute('disabled')).toBe(false)
++    expect(page().getByRole('textbox', { name: 'Message' }).hasAttribute('disabled')).toBe(false)
++    cleanup()
++    renderAt('/ventures')
++    expect(page().getByRole('button', { name: 'Submit idea' }).hasAttribute('disabled')).toBe(false)
++  })
++
++  it('test_new_agent_missing_personality_or_permission_shows_errors_and_no_confirmation', () => {
+     renderAt('/agents/new')
+-    const submit = page().getByRole('button', { name: 'Create agent' })
+-    expect(submit.hasAttribute('disabled')).toBe(true)
+-    expect(page().getByText('Saving agents is not available yet.')).toBeTruthy()
++    const draftCreated = 'Agent draft created. Saving agents to the server is not available yet.'
++    fireEvent.click(page().getByRole('button', { name: 'Create agent' }))
++    expect(page().getByText('Personality is required.')).toBeTruthy()
++    expect(page().getByText('Select at least one permission.')).toBeTruthy()
++    expect(page().queryByText(draftCreated)).toBeNull()
++
++    fireEvent.change(page().getByRole('textbox', { name: 'Personality' }), {
++      target: { value: 'Calm and methodical' },
++    })
++    fireEvent.click(page().getByRole('button', { name: 'Create agent' }))
++    expect(page().queryByText('Personality is required.')).toBeNull()
++    expect(page().getByText('Select at least one permission.')).toBeTruthy()
++    expect(page().queryByText(draftCreated)).toBeNull()
++
++    fireEvent.change(page().getByRole('textbox', { name: 'Personality' }), {
++      target: { value: '   ' },
++    })
++    fireEvent.click(page().getByRole('checkbox', { name: permissionOptions[0] }))
++    fireEvent.click(page().getByRole('button', { name: 'Create agent' }))
++    expect(page().getByText('Personality is required.')).toBeTruthy()
++    expect(page().queryByText('Select at least one permission.')).toBeNull()
++    expect(page().queryByText(draftCreated)).toBeNull()
++  })
++
++  it('test_new_agent_valid_submit_shows_draft_confirmation_without_fetch', () => {
++    renderAt('/agents/new')
++    fireEvent.change(page().getByRole('textbox', { name: 'Personality' }), {
++      target: { value: 'Calm and methodical' },
++    })
++    fireEvent.click(page().getByRole('checkbox', { name: permissionOptions[1] }))
++    fireEvent.click(page().getByRole('button', { name: 'Create agent' }))
++    expect(page().getByRole('status').textContent).toBe(
++      'Agent draft created. Saving agents to the server is not available yet.',
++    )
++    expect(page().queryByText('Personality is required.')).toBeNull()
++    expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual(['/api/health'])
+   })
+ 
+   it('test_create_agent_form_submission_is_suppressed', () => {
+     renderAt('/agents/new')
+     const defaultAllowed = fireEvent.submit(page().getByRole('form', { name: 'Create agent' }))
+     expect(defaultAllowed).toBe(false)
+     expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual(['/api/health'])
+     expect(pageHeading()).toBe('Create agent')
+     expect(page().queryByText(/saved|created|success/i)).toBeNull()
+   })
+@@ -231,25 +283,52 @@ describe('Agent Workspace', () => {
+     ])
+   })
+ 
+   it('test_agent_index_route_shows_chat_conversation_with_chat_tab_active', () => {
+     renderAt(`/agents/${maya.id}`)
+     expectTexts(messagesOf(maya.id).map((message) => message.text))
+     expectNoTexts(messagesOf(theo.id).map((message) => message.text))
+     expect(currentLinks(tabNav())).toEqual(['Chat'])
+   })
+ 
+-  it('test_chat_composer_is_disabled_with_not_connected_text', () => {
++  it('test_chat_shows_browser_session_helper_text', () => {
++    renderAt(`/agents/${maya.id}`)
++    expect(
++      page().getByText('Messages stay in this browser session. The agent is not connected yet.'),
++    ).toBeTruthy()
++    expect(page().queryByText('Chat is not connected yet.')).toBeNull()
++  })
++
++  it('test_chat_empty_or_whitespace_message_shows_error_and_does_not_append', () => {
++    renderAt(`/agents/${maya.id}`)
++    const before = page().getAllByRole('listitem').length
++    const input = page().getByRole('textbox', { name: 'Message' })
++    for (const value of ['', '   ']) {
++      fireEvent.change(input, { target: { value } })
++      fireEvent.click(page().getByRole('button', { name: 'Send' }))
++      expect(page().getByRole('alert').textContent).toBe('Write a message before sending.')
++      expect(page().getAllByRole('listitem')).toHaveLength(before)
++    }
++  })
++
++  it('test_chat_send_hello_appends_user_message_clears_and_refocuses_input', () => {
+     renderAt(`/agents/${maya.id}`)
+-    expect(page().getByRole('textbox', { name: 'Message' }).hasAttribute('disabled')).toBe(true)
+-    expect(page().getByRole('button', { name: 'Send' }).hasAttribute('disabled')).toBe(true)
+-    expect(page().getByText('Chat is not connected yet.')).toBeTruthy()
++    const before = page().getAllByRole('listitem').length
++    const input = page().getByRole('textbox', { name: 'Message' }) as HTMLInputElement
++    fireEvent.change(input, { target: { value: 'Hello' } })
++    fireEvent.click(page().getByRole('button', { name: 'Send' }))
++    const items = page().getAllByRole('listitem')
++    expect(items).toHaveLength(before + 1)
++    expect(items[items.length - 1].textContent).toBe('YouHello')
++    expect(input.value).toBe('')
++    expect(document.activeElement).toBe(input)
++    expect(page().queryByRole('alert')).toBeNull()
+   })
+ 
+   it.each([
+     ['tasks', 'Tasks', tasksOf(maya.id)[0].title],
+     ['memory', 'Memory', maya.memory[0].title],
+     ['settings', 'Settings', maya.personality],
+   ])('test_each_agent_tab_url_activates_only_its_own_tab %s', (path, tab, content) => {
+     renderAt(`/agents/${maya.id}/${path}`)
+     expect(page().getByText(content)).toBeTruthy()
+     expect(currentLinks(tabNav())).toEqual([tab])
+@@ -272,31 +351,93 @@ describe('Agent Workspace', () => {
+     expectTexts(maya.memory.flatMap((entry) => [entry.title, entry.detail]))
+     expectNoTexts(theo.memory.map((entry) => entry.title))
+   })
+ 
+   it('test_agent_memory_tab_shows_empty_state_for_agent_without_memory', () => {
+     expect(iris.memory).toEqual([])
+     renderAt(`/agents/${iris.id}/memory`)
+     expect(page().getByText('No memory entries yet.')).toBeTruthy()
+   })
+ 
+-  it('test_agent_settings_tab_shows_role_personality_and_permissions_read_only', () => {
++  it('test_agent_settings_tab_shows_editable_form_seeded_from_the_agent', () => {
+     renderAt(`/agents/${theo.id}/settings`)
+     const settings = within(page().getByRole('region', { name: 'Settings' }))
+-    expect(settings.getByText(theo.role)).toBeTruthy()
+-    expect(settings.getByText(theo.personality)).toBeTruthy()
++    expect((settings.getByRole('combobox', { name: 'Role' }) as HTMLSelectElement).value).toBe(
++      theo.role,
++    )
++    expect(
++      (settings.getByRole('textbox', { name: 'Personality' }) as HTMLTextAreaElement).value,
++    ).toBe(theo.personality)
++    for (const permission of permissionOptions) {
++      expect(
++        (settings.getByRole('checkbox', { name: permission }) as HTMLInputElement).checked,
++      ).toBe(theo.permissions.includes(permission))
++    }
++    expect(settings.getByRole('button', { name: 'Save changes' })).toBeTruthy()
++    expect(settings.getByRole('button', { name: 'Reset' })).toBeTruthy()
++  })
++
++  it('test_settings_clear_personality_save_shows_error_and_no_status', () => {
++    renderAt(`/agents/${theo.id}/settings`)
++    fireEvent.change(page().getByRole('textbox', { name: 'Personality' }), {
++      target: { value: '  ' },
++    })
++    fireEvent.click(page().getByRole('button', { name: 'Save changes' }))
++    expect(page().getByText('Personality is required.')).toBeTruthy()
++    expect(page().queryByText('Settings saved for this session.')).toBeNull()
++  })
++
++  it('test_settings_uncheck_all_permissions_save_shows_error', () => {
++    renderAt(`/agents/${theo.id}/settings`)
+     for (const permission of theo.permissions) {
+-      expect(settings.getByText(permission)).toBeTruthy()
++      fireEvent.click(page().getByRole('checkbox', { name: permission }))
+     }
+-    for (const role of ['textbox', 'checkbox', 'radio', 'combobox', 'button']) {
+-      expect(page().queryAllByRole(role)).toEqual([])
++    fireEvent.click(page().getByRole('button', { name: 'Save changes' }))
++    expect(page().getByText('Select at least one permission.')).toBeTruthy()
++    expect(page().queryByText('Settings saved for this session.')).toBeNull()
++  })
++
++  it('test_settings_change_role_save_then_reset_restores_fixture', () => {
++    renderAt(`/agents/${theo.id}/settings`)
++    const role = page().getByRole('combobox', { name: 'Role' }) as HTMLSelectElement
++    const personality = page().getByRole('textbox', { name: 'Personality' }) as HTMLTextAreaElement
++    const extra = permissionOptions.find((option) => !theo.permissions.includes(option))!
++    const newRole = roleOptions.find((option) => option !== theo.role)!
++
++    fireEvent.change(role, { target: { value: newRole } })
++    fireEvent.change(personality, { target: { value: 'Brief' } })
++    fireEvent.click(page().getByRole('checkbox', { name: extra }))
++    fireEvent.click(page().getByRole('button', { name: 'Save changes' }))
++    expect(page().getByRole('status').textContent).toBe('Settings saved for this session.')
++    expect(role.value).toBe(newRole)
++
++    fireEvent.click(page().getByRole('button', { name: 'Reset' }))
++    expect(role.value).toBe(theo.role)
++    expect(personality.value).toBe(theo.personality)
++    for (const permission of permissionOptions) {
++      expect(
++        (page().getByRole('checkbox', { name: permission }) as HTMLInputElement).checked,
++      ).toBe(theo.permissions.includes(permission))
+     }
++    expect(page().queryByRole('status')).toBeNull()
++  })
++
++  it('test_settings_form_resets_when_switching_agent', () => {
++    renderAt(`/agents/${maya.id}/settings`)
++    fireEvent.change(page().getByRole('textbox', { name: 'Personality' }), {
++      target: { value: 'Edited personality' },
++    })
++    cleanup()
++    renderAt(`/agents/${theo.id}/settings`)
++    expect(
++      (page().getByRole('textbox', { name: 'Personality' }) as HTMLTextAreaElement).value,
++    ).toBe(theo.personality)
+   })
+ 
+   it('test_unknown_agent_shows_not_found_with_link_to_team_hq', () => {
+     renderAt('/agents/unknown')
+     expect(pageHeading()).toBe('Agent not found')
+     expect(queryTabNav()).toBeNull()
+     fireEvent.click(page().getByRole('link', { name: 'Back to Team HQ' }))
+     expect(pageHeading()).toBe('Team HQ')
+   })
+ 
+@@ -366,31 +507,83 @@ describe('Venture Workspace', () => {
+     expect(stages.map((stage) => stage.textContent)).toEqual([
+       'ResearchApproved',
+       'Product requirementsApproved',
+       'ArchitectureAwaiting approval',
+       'SDLC runPending',
+       'StagingPending',
+       'Change requestPending',
+     ])
+   })
+ 
+-  it('test_venture_intake_and_approvals_offer_no_functional_actions', () => {
++  it('test_venture_intake_and_approvals_offer_functional_actions', () => {
+     renderAt('/ventures')
+-    const submit = section('Idea intake').getByRole('button', { name: 'Submit idea' })
+-    expect(submit.hasAttribute('disabled')).toBe(true)
+-    expect(section('Approvals').getByText('Pending')).toBeTruthy()
+-    expect(section('Approvals').queryAllByRole('button')).toEqual([])
+-    expect(page().queryByRole('button', { name: /approve|reject/i })).toBeNull()
++    const intake = section('Idea intake')
++    expect(intake.getByRole('textbox', { name: 'Venture name' })).toBeTruthy()
++    const submit = intake.getByRole('button', { name: 'Submit idea' })
++    expect(submit.hasAttribute('disabled')).toBe(false)
++    const approvals = section('Approvals')
++    expect(approvals.getByText('Approve the architecture proposal')).toBeTruthy()
++    expect(approvals.getByRole('button', { name: /^Approve/ })).toBeTruthy()
++    expect(approvals.getByRole('button', { name: /^Reject/ })).toBeTruthy()
+   })
+ })
+ 
+ describe('navigation', () => {
++  it('test_desktop_nav_links_reach_each_top_level_screen', () => {
++    renderAt('/')
++    for (const [label, path] of destinations) {
++      fireEvent.click(within(mainNav()).getByRole('link', { name: label }))
++      expect(pageHeading()).toBe(headingByPath[path])
++      expect(currentLinks(mainNav())).toEqual([label])
++    }
++  })
++
++  it('test_mobile_sheet_nav_reaches_each_top_level_screen', async () => {
++    renderAt('/')
++    for (const [label, path] of destinations.slice(1)) {
++      fireEvent.click(screen.getByRole('button', { name: 'Open menu' }))
++      const menu = await screen.findByRole('dialog')
++      fireEvent.click(
++        within(within(menu).getByRole('navigation', { name: 'Main' })).getByRole('link', {
++          name: label,
++        }),
++      )
++      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
++      expect(pageHeading()).toBe(headingByPath[path])
++    }
++  })
++
++  it('test_agent_card_tabs_chat_tasks_memory_settings_are_reachable', () => {
++    const maya = agents[0]
++    renderAt('/')
++    fireEvent.click(page().getByRole('link', { name: new RegExp(maya.name) }))
++    for (const tab of ['Chat', 'Tasks', 'Memory', 'Settings']) {
++      fireEvent.click(within(tabNav()).getByRole('link', { name: tab }))
++      expect(pageHeading()).toBe(maya.name)
++      expect(currentLinks(tabNav())).toEqual([tab])
++    }
++  })
++
++  it.each(routes.filter((path) => !['/agents/unknown', '/does-not-exist'].includes(path)))(
++    'test_every_routed_screen_renders_without_new_routes %s',
++    (path) => {
++      renderAt(path)
++      expect(pageHeading()).not.toBe('Page not found')
++      expect(pageHeading()).not.toBe('Agent not found')
++    },
++  )
++
++  it('test_unknown_route_renders_not_found_page', () => {
++    renderAt('/does-not-exist')
++    expect(pageHeading()).toBe('Page not found')
++  })
++
+   it('test_unknown_path_shows_page_not_found', () => {
+     renderAt('/does-not-exist')
+     expect(pageHeading()).toBe('Page not found')
+     expect(page().getByRole('link', { name: 'Back to dashboard' }).getAttribute('href')).toBe('/')
+     expect(mainNav()).toBeTruthy()
+   })
+ 
+   it('test_main_navigation_clicks_move_between_top_level_pages', () => {
+     renderAt('/')
+     for (const [link, heading] of [
+@@ -420,20 +613,47 @@ describe('navigation', () => {
+       expect(pageHeading()).toBe(theo.name)
+       expect(page().getByText(content)).toBeTruthy()
+       expect(currentLinks(tabNav())).toEqual([tab])
+     }
+   })
+ })
+ 
+ describe('English and left-to-right text', () => {
+   const rtlCharacters = /[֐-ࣿיִ-﷿ﹰ-﻿]/
+ 
++  it('test_all_new_ui_strings_are_english_and_ltr', () => {
++    const strings = [
++      'Write a message before sending.',
++      'Messages stay in this browser session. The agent is not connected yet.',
++      'Settings saved for this session.',
++      'Personality is required.',
++      'Select at least one permission.',
++      'Agent draft created. Saving agents to the server is not available yet.',
++    ]
++    for (const text of strings) expect(rtlCharacters.test(text)).toBe(false)
++
++    renderAt(`/agents/${agents[1].id}`)
++    fireEvent.click(page().getByRole('button', { name: 'Send' }))
++    expect(page().getByRole('alert').textContent).toBe(strings[0])
++    fireEvent.click(within(tabNav()).getByRole('link', { name: 'Settings' }))
++    fireEvent.click(page().getByRole('button', { name: 'Save changes' }))
++    expect(page().getByRole('status').textContent).toBe(strings[2])
++    expect(rtlCharacters.test(document.body.textContent ?? '')).toBe(false)
++
++    cleanup()
++    renderAt('/agents/new')
++    fireEvent.click(page().getByRole('button', { name: 'Create agent' }))
++    expect(page().getByText(strings[3])).toBeTruthy()
++    expect(page().getByText(strings[4])).toBeTruthy()
++    expect(rtlCharacters.test(document.body.textContent ?? '')).toBe(false)
++  })
++
+   it.each(routes)('test_rendered_routes_contain_no_rtl_characters %s', (path) => {
+     renderAt(path)
+     const attributes = ['aria-label', 'placeholder', 'title', 'alt', 'value']
+     const texts = [
+       document.body.textContent ?? '',
+       ...attributes.flatMap((name) =>
+         Array.from(document.querySelectorAll(`[${name}]`), (el) => el.getAttribute(name) ?? ''),
+       ),
+     ]
+     expect(texts[0].trim()).not.toBe('')
