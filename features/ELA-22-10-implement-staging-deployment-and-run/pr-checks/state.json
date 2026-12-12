@@ -1,0 +1,29 @@
+{
+  "prs": [
+    {
+      "ambiguity": [],
+      "blocking_checks": [
+        "verify"
+      ],
+      "branch": "feature/ELA-22-10-implement-staging-deployment-and-run",
+      "check_status": "passed",
+      "code_fix_retry_count": 0,
+      "escalation_reason": "",
+      "failed_checks": [],
+      "first_observed_at": 1797110596.490963,
+      "group": "",
+      "head_sha": "e05acd55197dd69d075924386455ca776ed71a41",
+      "ignored_checks": [],
+      "infra_retry_count": 0,
+      "passed_checks_seen": [
+        "verify"
+      ],
+      "pr_number": 10,
+      "pr_url": "https://github.com/EladZoarets/agent-workspace/pull/10",
+      "repo": "/Users/eladzoarets/.cache/sdlc/sprint-worktrees/sdlc-sprint-ELA-22-10-implement-staging-deployment-and-run-67dc0035/worktree/features/ELA-22-10-implement-staging-deployment-and-run/.sdlc-runtime/branching/worktrees/agent-workspace/feature/ELA-22-10-implement-staging-deployment-and-run",
+      "repo_slug": "EladZoarets/agent-workspace",
+      "unknown_retry_count": 0
+    }
+  ],
+  "run_id": "RUN-3e2f6a471359"
+}

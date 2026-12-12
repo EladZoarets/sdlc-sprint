@@ -1,0 +1,81 @@
+{
+  "required": true,
+  "mode": "auto",
+  "triggers": [
+    {
+      "type": "cross_task_file_overlap",
+      "evidence": [
+        "agent-workspace/README.md modified by T-01, T-02",
+        "agent-workspace/apps/api/src/agent_workspace_api/routes/workflow.py modified by T-01, T-02",
+        "agent-workspace/apps/api/src/agent_workspace_api/sdlc.py modified by T-01, T-02",
+        "agent-workspace/apps/api/tests/test_sdlc.py modified by T-01, T-02"
+      ]
+    },
+    {
+      "type": "shared_code_changed",
+      "evidence": [
+        "LogOut defined in apps/api/src/agent_workspace_api/schemas.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+        "MonitorLogsOut defined in apps/api/src/agent_workspace_api/schemas.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+        "MonitorSdlcOut defined in apps/api/src/agent_workspace_api/schemas.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+        "MonitorStageOut defined in apps/api/src/agent_workspace_api/schemas.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+        "MonitorStagingOut defined in apps/api/src/agent_workspace_api/schemas.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+        "RunMonitorOut defined in apps/api/src/agent_workspace_api/schemas.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+        "StagingDeployment defined in apps/api/src/agent_workspace_api/models.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+        "StagingPhase defined in apps/api/src/agent_workspace_api/models.py, referenced from apps/api/src/agent_workspace_api/schemas.py outside the owning task's file set",
+        "build_argv defined in apps/api/src/agent_workspace_api/staging.py, referenced from apps/api/tests/test_staging.py outside the owning task's file set",
+        "downgrade defined in apps/api/migrations/versions/0005_staging_deployments.py, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set",
+        "get_run_monitor defined in apps/api/src/agent_workspace_api/routes/workflow.py, referenced from apps/web/src/lib/api.test.ts outside the owning task's file set",
+        "latest_log defined in apps/api/src/agent_workspace_api/sdlc.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+        "opener defined in apps/api/src/agent_workspace_api/routes/workflow.py, referenced from apps/web/src/components/research-panel.test.tsx outside the owning task's file set",
+        "total_cost_usd defined in apps/api/src/agent_workspace_api/sdlc.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+        "upgrade defined in apps/api/migrations/versions/0005_staging_deployments.py, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set"
+      ]
+    },
+    {
+      "type": "cross_task_lifecycle",
+      "evidence": [
+        "T-01 and T-02 are connected via depends_on and both touch files under ['agent-workspace', 'agent-workspace/apps/api/src/agent_workspace_api', 'agent-workspace/apps/api/src/agent_workspace_api/routes', 'agent-workspace/apps/api/tests']"
+      ]
+    },
+    {
+      "type": "high_risk_area_changed",
+      "evidence": [
+        "authentication: apps/api/src/agent_workspace_api/main.py",
+        "cleanup: apps/api/src/agent_workspace_api/worker.py",
+        "cleanup: apps/web/src/components/run-monitor-panel.test.tsx",
+        "concurrency: apps/api/src/agent_workspace_api/staging.py",
+        "concurrency: apps/api/src/agent_workspace_api/worker.py",
+        "concurrency: apps/api/tests/test_staging.py",
+        "deletion: apps/api/src/agent_workspace_api/main.py",
+        "deletion: apps/api/src/agent_workspace_api/settings.py",
+        "deletion: apps/api/src/agent_workspace_api/staging.py",
+        "deletion: apps/api/tests/test_staging.py",
+        "deletion: apps/api/tests/test_workflow_api.py",
+        "idempotency: apps/web/src/components/run-monitor-panel.test.tsx",
+        "idempotency: apps/web/src/lib/api.ts",
+        "input_validation: apps/api/src/agent_workspace_api/routes/workflow.py",
+        "input_validation: apps/api/src/agent_workspace_api/settings.py",
+        "retry: apps/api/src/agent_workspace_api/worker.py",
+        "retry: apps/api/tests/test_staging.py",
+        "retry: apps/web/src/components/run-monitor-panel.test.tsx",
+        "retry: apps/web/src/components/run-monitor-panel.tsx",
+        "secrets: apps/api/src/agent_workspace_api/sdlc.py",
+        "secrets: apps/api/src/agent_workspace_api/staging.py",
+        "secrets: apps/api/tests/test_research.py",
+        "secrets: apps/api/tests/test_run_monitor.py",
+        "secrets: apps/api/tests/test_sdlc.py",
+        "secrets: apps/api/tests/test_staging.py",
+        "security_sensitive_logging: apps/api/tests/test_run_monitor.py"
+      ]
+    },
+    {
+      "type": "cumulative_diff_lines",
+      "evidence": [
+        "cumulative_diff_lines 3044 >= diff_lines_threshold 500"
+      ]
+    }
+  ],
+  "cumulative_diff_lines": 3044,
+  "review_fix_count": 0,
+  "chaos_fix_count": 0
+}
