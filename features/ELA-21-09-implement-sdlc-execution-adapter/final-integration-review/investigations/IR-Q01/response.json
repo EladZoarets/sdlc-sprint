@@ -1,0 +1,10 @@
+{
+  "status": "insufficient_evidence",
+  "explanation": "Read IR-Q01/question.md (the only content in the investigation bundle besides prompt.md). question.md:24-28 states that none of the three named files (dev-sdlc/scripts/gitops/push_plan.py, dev-sdlc/scripts/run/sprint_merge.py, agent-workspace/apps/api/src/agent_workspace_api/sdlc.py) could be copied into the bundle, and no per-file subdirectories exist. Without the plugin scripts there is no evidence about whether /plan --auto, /run --no-merge or /review push to or merge into the sprint repo's main. Without sdlc.py, check_merges/base_shas behavior cannot be confirmed either. The launching message pointed to the plugin cache at /Users/eladzoarets/.claude/plugins/cache/sdlc/dev-sdlc/5.4.0/, but that is outside the investigation bundle, and this agent may read only files inside the bundle. So it was not read. To answer, the orchestrator should copy the files below into the bundle and re-run the investigation.",
+  "missing_context": [
+    {"file": "dev-sdlc/scripts/gitops/push_plan.py", "symbol": "push target / branch selection", "reason": "Needed to see whether /plan --auto pushes plan commits directly to the sprint repo's main (which would move sprint main after provisioning)."},
+    {"file": "dev-sdlc/scripts/run/sprint_merge.py", "symbol": "sprint_merge (and its gh invocations, plus how --no-merge gates it)", "reason": "Needed to see whether /run --no-merge or /review still merge a PR or push into sprint main through gh or git."},
+    {"file": "dev-sdlc/commands/plan.md, dev-sdlc/commands/run.md, dev-sdlc/commands/review.md (or equivalent command/skill definitions in the 5.4.0 plugin)", "symbol": "script call sites", "reason": "Needed to find which scripts each command invokes and under which flags, so that no other script that pushes to sprint main is missed."},
+    {"file": "agent-workspace/apps/api/src/agent_workspace_api/sdlc.py", "symbol": "check_merges, base_shas", "reason": "Needed to confirm that any advance of sprint main after provisioning is classified as sdlc.unexpected_merge, and how the gh shim handles merge calls."}
+  ]
+}
