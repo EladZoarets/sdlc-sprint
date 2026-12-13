@@ -1,0 +1,243 @@
+---
+qa_input_hash: 574dec3dd2dd11f1d7b006961c56583e27f7906fd9397db56876c3ea4bbdba63
+---
+## AC#1 — Submit a change request against a staged venture
+
+- **test_submit_creates_drafting_change_and_queues_brief_run** (pending) — Submitting on a staged venture returns 201 with change number 1.
+  - ac: 1
+  - sut: ChangeRequestCreate, reopen_change_stage
+  - behavior: One drafting row exists, the stage is in progress and one run is queued.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/schemas.py#ChangeRequestCreate
+- **test_submit_refused_until_staging_approved** (pending) — Submit before all predecessor stages are approved.
+  - ac: 1
+  - sut: ensure_predecessors_approved
+  - behavior: 409 stage.prerequisite_not_approved names the blocking stages and no row is created.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/workflow.py#ensure_predecessors_approved
+- **test_submit_rejects_empty_or_oversized_text** (pending) — Text of 0 and 4001 characters fails; 1 and 4000 pass.
+  - ac: 1
+  - sut: ChangeRequestCreate
+  - behavior: Out-of-range text returns 422 with the standard error envelope and creates nothing.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/schemas.py#ChangeRequestCreate
+- **test_only_one_active_change_per_venture** (pending) — A second submit, including one racing past the pre-check, is refused (from plan §Risks).
+  - ac: 1
+  - sut: ChangeRequest
+  - behavior: The loser gets 409 change_request.already_active, never a 500, and only one active row exists.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/models.py#ChangeRequest
+- **test_change_number_limit_is_refused** (pending) — Submit after change number 999.
+  - ac: 1
+  - sut: ChangeRequest
+  - behavior: 409 change_request.limit_reached is returned and no row is created.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/models.py#ChangeRequest
+- **test_web_client_submits_and_lists_change_requests** (pending) — Client calls use the venture change-request endpoints.
+  - ac: 1
+  - sut: submitChangeRequest, listChangeRequests
+  - behavior: Submit posts text and requester; list returns typed changes with metrics.
+  - entry_point: agent-workspace/apps/web/src/lib/api.ts#submitChangeRequest
+
+## AC#2 — Reuse stored context and produce change-scoped tasks
+
+- **test_brief_run_uses_stored_context_and_awaits_approval** (pending) — The model request carries PRD, architecture, repos, PR URLs and Linear issues.
+  - ac: 2
+  - sut: run_change_request
+  - behavior: A change_brief artifact is stored, run cost is recorded and the stage awaits approval.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/change_request.py#run_change_request
+- **test_brief_context_comes_from_latest_completed_delivery** (pending) — A newer failed change execution also exists (design edge).
+  - ac: 2
+  - sut: run_change_request
+  - behavior: The brief prompt uses the last completed delivery, not the failed execution's empty PR list.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/change_request.py#run_change_request
+- **test_brief_run_without_api_key_fails_cleanly** (pending) — No OpenRouter key.
+  - ac: 2
+  - sut: run_change_request
+  - behavior: The run fails permanently, no model call is made and the change stays drafting.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/change_request.py#run_change_request
+- **test_invalid_brief_output_is_rejected_and_restartable** (pending) — Missing or empty acceptance_criteria.
+  - ac: 2
+  - sut: run_change_request
+  - behavior: The run fails with change_request.invalid_brief and a restart drafts again for the same change.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/change_request.py#run_change_request
+- **test_run_without_active_change_fails** (pending) — The change stage is started after its change is failed or cancelled.
+  - ac: 2
+  - sut: run_change_request
+  - behavior: The run fails with change_request.none_active and calls no external service.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/change_request.py#run_change_request
+- **test_approve_requires_brief_from_latest_run** (pending) — Approve with no brief, or only a brief from an older run.
+  - ac: 2
+  - sut: record_decision
+  - behavior: Approval is refused and no implementation run is queued.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/workflow.py#record_decision
+- **test_brief_approval_queues_exactly_one_implementation_run** (pending) — Approve, then replay the approval.
+  - ac: 2
+  - sut: approve_stage, reopen_change_stage
+  - behavior: The change is approved and exactly one second run exists for the stage.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/routes/workflow.py#approve_stage
+- **test_brief_approval_is_atomic** (pending) — Queuing the second run fails after the decision (design edge).
+  - ac: 2
+  - sut: approve_stage
+  - behavior: The stage stays awaiting approval and can be approved again, never left approved with a drafting change.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/routes/workflow.py#approve_stage
+- **test_rejected_brief_can_be_redrafted** (pending) — Reject, then start the stage again.
+  - ac: 2
+  - sut: approve_stage, run_change_request
+  - behavior: The change stays drafting, a new brief reaches awaiting approval and nothing is implemented in between.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/change_request.py#run_change_request
+
+## AC#3 — Implement the delta, link the PR and redeploy staging
+
+- **test_change_execution_is_isolated_from_first_delivery** (pending) — New execution for an approved change.
+  - ac: 3
+  - sut: _new_execution, _logs_dir
+  - behavior: It has its own feature ID, empty PR list and base SHAs, and logs under its own directory.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/sdlc.py#_new_execution
+- **test_change_linear_marker_cannot_match_first_delivery** (pending) — Marker on the change prompt.
+  - ac: 3
+  - sut: link_prompt
+  - behavior: The prompt holds vw-change with the change ID and never vw-run.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/sdlc.py#link_prompt
+- **test_change_stacks_on_open_previous_pr** (pending) — Previous product PR is open.
+  - ac: 3
+  - sut: _Flow.provision
+  - behavior: The base is that head branch, stacked is true and the spec carries target_branch.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/sdlc.py#_Flow.provision
+- **test_change_uses_main_when_previous_pr_merged** (pending) — Previous product PR is merged.
+  - ac: 3
+  - sut: _Flow.provision
+  - behavior: The base is main, stacked is false and no target_branch is written.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/sdlc.py#_Flow.provision
+- **test_change_refuses_unusable_base** (pending) — Parametrized: no completed delivery, several open PRs, zero PRs, closed unmerged.
+  - ac: 3
+  - sut: _Flow.provision
+  - behavior: The run fails with no_delivery, base_ambiguous or base_closed, the change is failed and nothing is pushed.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/sdlc.py#_Flow.provision
+- **test_clones_refreshed_and_base_shas_recorded_after_spec_push** (pending) — Stale existing clones (from plan §Risks).
+  - ac: 3
+  - sut: _Flow.provision
+  - behavior: Fetch and reset precede the spec push, base SHAs follow it and the app's own push does not trip the merge guard.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/sdlc.py#_Flow.provision
+- **test_manual_merge_during_change_fails_run** (pending) — Main moves while the change runs.
+  - ac: 3
+  - sut: check_for_merge
+  - behavior: The latest execution is checked, the run fails with sdlc.merged and the change is failed.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/sdlc.py#check_for_merge
+- **test_redeploy_uses_change_pr_and_goes_live** (pending) — Completed SDLC followed by a passing smoke test.
+  - ac: 3
+  - sut: run_change_request, _Flow.resolve
+  - behavior: The change PR head is deployed, live_at is set, the stage is approved without a second gate and staging_url, smoke_test and change_report link the PR.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/change_request.py#run_change_request
+- **test_pending_polls_and_crash_resume_do_not_repeat_work** (pending) — Worker dies during SDLC, and again after SDLC returns but before deploying is committed.
+  - ac: 3
+  - sut: run_change_request, run_sdlc
+  - behavior: Resume keeps one execution row and one PR, and never relaunches completed phases.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/change_request.py#run_change_request
+- **test_worker_cleans_up_change_run_processes** (pending) — Change run is cancelled or loses its lease mid-process (from plan §Files to Change).
+  - ac: 3
+  - sut: cleans_up
+  - behavior: Child processes and containers of the change run are cleaned up as for SDLC and staging runs.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/worker.py#cleans_up
+- **test_cancel_change_at_each_status** (pending) — Parametrized: drafting, awaiting approval, approved but unclaimed, implementing, deploying.
+  - ac: 3
+  - sut: cancel, stop
+  - behavior: The change is cancelled, merge check or staging stop is scheduled where it applies, no later work starts and a new submit succeeds.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/routes/workflow.py#cancel
+- **test_late_worker_result_does_not_revive_cancelled_change** (pending) — Cancel lands while the deploy step is finishing (design edge).
+  - ac: 3
+  - sut: run_change_request
+  - behavior: The change stays cancelled, live_at stays empty and the stage is not approved.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/change_request.py#run_change_request
+- **test_exhausted_retries_leave_a_way_out** (pending) — Non-permanent errors exhaust attempts while implementing or deploying (design edge).
+  - ac: 3
+  - sut: run_change_request, cancel
+  - behavior: The user can restart or cancel the failed stage and the venture is never blocked from a new change.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/routes/workflow.py#cancel
+- **test_failed_redeploy_retries_on_same_execution** (pending) — Smoke fails, then the stage is restarted.
+  - ac: 3
+  - sut: run_change_request
+  - behavior: The change stays deploying, a new deployment is recorded and SDLC is not called again.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/change_request.py#run_change_request
+- **test_second_change_builds_on_first** (pending) — Submit after change 1 is live.
+  - ac: 3
+  - sut: reopen_change_stage, _Flow.provision
+  - behavior: The approved stage reopens, number is 2 and the base is change 1's open PR head.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/workflow.py#reopen_change_stage
+- **test_reopen_limited_to_change_stage** (pending) — Other stage kinds and active states.
+  - ac: 3
+  - sut: reopen_change_stage
+  - behavior: Reopening another kind or an in-progress stage is refused and the manual PATCH path still cannot leave approved.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/workflow.py#reopen_change_stage
+- **test_run_monitor_shows_latest_execution** (pending) — Two executions exist.
+  - ac: 3
+  - sut: get_run_monitor, latest_execution
+  - behavior: The change PRs and the change log tail are returned.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/routes/workflow.py#get_run_monitor
+
+## AC#4 — Previously working behavior remains valid
+
+- **test_first_delivery_flow_is_unchanged** (pending) — End-to-end first delivery with no change request.
+  - ac: 4
+  - sut: run_sdlc, _Flow.resolve
+  - behavior: Feature ID, log path, vw-run marker, spec front matter, command order, gating and staging result match current behavior.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/sdlc.py#run_sdlc
+- **test_migration_preserves_existing_execution** (pending) — Upgrade from 0006 with populated execution and staging rows.
+  - ac: 4
+  - sut: upgrade
+  - behavior: Rows survive unchanged with a null change_request_id and remain readable.
+  - entry_point: agent-workspace/apps/api/migrations/versions/0007_change_requests.py#upgrade
+- **test_migration_uniqueness_rules** (pending) — Inserts after upgrade.
+  - ac: 4
+  - sut: upgrade
+  - behavior: A second first-delivery execution and a second execution for one change are refused; one per new change is accepted.
+  - entry_point: agent-workspace/apps/api/migrations/versions/0007_change_requests.py#upgrade
+- **test_migration_downgrade_with_change_data** (pending) — Downgrade with change rows, then upgrade again.
+  - ac: 4
+  - sut: downgrade
+  - behavior: Only change data is removed, the venture unique constraint returns and re-upgrade succeeds.
+  - entry_point: agent-workspace/apps/api/migrations/versions/0007_change_requests.py#downgrade
+- **test_staging_stop_covers_both_run_kinds** (pending) — First-delivery and change deployments exist.
+  - ac: 4
+  - sut: stop
+  - behavior: Stop still handles staging-stage deployments and also change-run ones, without touching other ventures.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/staging.py#stop
+- **test_other_stage_gating_is_unchanged** (pending) — Gated and ungated kinds after the worker predicate change.
+  - ac: 4
+  - sut: gated
+  - behavior: Existing gated stages still await approval and ungated stages still go to approved.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/worker.py#gated
+- **test_change_spec_requires_regression_tests** (pending) — Spec content for a change.
+  - ac: 4
+  - sut: commit_spec
+  - behavior: It contains the approved brief, its criteria, previous PR URLs and the instruction to keep existing tests passing and add delta tests.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/sdlc.py#commit_spec
+- **test_change_report_states_regression_evidence_precisely** (pending) — Report after a passing redeploy.
+  - ac: 4
+  - sut: run_change_request
+  - behavior: It records the smoke result and Docker build status, labelled as such, without claiming unrun tests passed.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/change_request.py#run_change_request
+
+## AC#5 — Capture cycle time, cost, approvals and failures
+
+- **test_metrics_after_full_cycle** (pending) — List after a live change with one failed attempt.
+  - ac: 5
+  - sut: ChangeMetricsOut
+  - behavior: Cycle time is live_at minus created_at, cost sums brief, implementation and sessions, approvals is 1 and failures matches.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/schemas.py#ChangeMetricsOut
+- **test_metrics_do_not_leak_between_changes** (pending) — Two sequential changes (design edge).
+  - ac: 5
+  - sut: ChangeMetricsOut
+  - behavior: Change 1's cost, approvals and failures do not move after change 2 runs.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/schemas.py#ChangeMetricsOut
+- **test_unknown_metrics_are_never_zero** (pending) — No runs, not yet live, or unknown session cost.
+  - ac: 5
+  - sut: ChangeMetricsOut
+  - behavior: Unknown values are null or partial with cost_complete false.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/schemas.py#ChangeMetricsOut
+- **test_failed_and_cancelled_changes_keep_metrics** (pending) — List after a failure and a cancel.
+  - ac: 5
+  - sut: ChangeRequestOut
+  - behavior: Status, error, failures and cost stay reported and cycle time is null.
+  - entry_point: agent-workspace/apps/api/src/agent_workspace_api/schemas.py#ChangeRequestOut
+
+## Missing coverage
+
+- **Submit and list handlers:** plan.md names the endpoints but no handler symbols; AC1 and AC5 skeletons link to the DTOs and helpers and are driven through the endpoints.
+- **Web panel rendering (AC1, AC2, AC5):** plan.md names no component symbol in venture-workspace.tsx. Still to test there: panel hidden until staging is approved, brief approve and reject, list with PR link, stacked note and "unavailable" metrics.
+- **Worker symbols:** cleans_up and gated are expressions in worker.py, not public symbols; both are exercised through the worker loop.

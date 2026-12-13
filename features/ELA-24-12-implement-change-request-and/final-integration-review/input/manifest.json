@@ -1,0 +1,157 @@
+{
+  "base_commit": "d7a69fecf296c3e9cbe875449b4e452d0c0653e7",
+  "bundle_bytes": 204621,
+  "changed_files": [
+    "apps/api/migrations/versions/0007_change_requests.py",
+    "apps/api/src/agent_workspace_api/change_request.py",
+    "apps/api/src/agent_workspace_api/models.py",
+    "apps/api/src/agent_workspace_api/research.py",
+    "apps/api/src/agent_workspace_api/routes/workflow.py",
+    "apps/api/src/agent_workspace_api/schemas.py",
+    "apps/api/src/agent_workspace_api/sdlc.py",
+    "apps/api/src/agent_workspace_api/staging.py",
+    "apps/api/src/agent_workspace_api/worker.py",
+    "apps/api/src/agent_workspace_api/workflow.py",
+    "apps/api/tests/test_change_request.py",
+    "apps/api/tests/test_migrations.py",
+    "apps/api/tests/test_research.py",
+    "apps/api/tests/test_run_monitor.py",
+    "apps/api/tests/test_sdlc.py",
+    "apps/api/tests/test_staging.py",
+    "apps/api/tests/test_worker.py",
+    "apps/api/tests/test_workflow_api.py",
+    "apps/web/src/lib/api.test.ts",
+    "apps/web/src/lib/api.ts",
+    "apps/web/src/pages/venture-workspace.test.tsx",
+    "apps/web/src/pages/venture-workspace.tsx"
+  ],
+  "chaos_fix_commits": [],
+  "context_files_skipped": [],
+  "cross_task_lifecycle_candidates": [
+    "T-01 and T-02 are connected via depends_on and both touch files under ['agent-workspace/apps/api/src/agent_workspace_api', 'agent-workspace/apps/api/tests']",
+    "T-01 and T-03 are connected via depends_on and both touch files under ['agent-workspace/apps/api/src/agent_workspace_api', 'agent-workspace/apps/api/tests']",
+    "T-02 and T-03 are connected via depends_on and both touch files under ['agent-workspace/apps/api/src/agent_workspace_api', 'agent-workspace/apps/api/src/agent_workspace_api/routes', 'agent-workspace/apps/api/tests']"
+  ],
+  "diff_truncated": false,
+  "excluded_diff_lines": 0,
+  "feature_id": "ELA-24",
+  "final_commit": "43f79e3b5d463294e578f00cc77c040688327d18",
+  "included_diff_lines": 3492,
+  "omitted_anchors": [],
+  "review_fix_commits": [],
+  "shared_code_candidates": [
+    "_already_active defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/workflow.py outside the owning task's file set",
+    "_execution defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/migrations/versions/0004_sdlc_executions.py outside the owning task's file set",
+    "_metrics defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/tests/idea_to_staging.py outside the owning task's file set",
+    "_move defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/tests/test_change_request.py outside the owning task's file set",
+    "_report defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/research.py outside the owning task's file set",
+    "complete_change defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/worker.py outside the owning task's file set",
+    "describe_change defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+    "downgrade defined in apps/api/migrations/versions/0007_change_requests.py, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set",
+    "during defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/sdlc.py outside the owning task's file set",
+    "list_changes defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+    "queue_implementation defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+    "reactivate_failed_change defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+    "submit_change defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+    "upgrade defined in apps/api/migrations/versions/0007_change_requests.py, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set"
+  ],
+  "task_to_file_mapping": {
+    "T-01": [
+      "agent-workspace/apps/api/src/agent_workspace_api/models.py",
+      "agent-workspace/apps/api/migrations/versions/0007_change_requests.py",
+      "agent-workspace/apps/api/tests/test_migrations.py"
+    ],
+    "T-02": [
+      "agent-workspace/apps/api/src/agent_workspace_api/sdlc.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/staging.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/routes/workflow.py",
+      "agent-workspace/apps/api/tests/test_sdlc.py",
+      "agent-workspace/apps/api/tests/test_staging.py",
+      "agent-workspace/apps/api/tests/test_run_monitor.py"
+    ],
+    "T-03": [
+      "agent-workspace/apps/api/src/agent_workspace_api/change_request.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/research.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/workflow.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/worker.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/routes/workflow.py",
+      "agent-workspace/apps/api/src/agent_workspace_api/schemas.py",
+      "agent-workspace/apps/api/tests/test_change_request.py",
+      "agent-workspace/apps/api/tests/test_research.py",
+      "agent-workspace/apps/api/tests/test_workflow_api.py",
+      "agent-workspace/apps/api/tests/test_worker.py"
+    ],
+    "T-04": [
+      "agent-workspace/apps/web/src/lib/api.ts",
+      "agent-workspace/apps/web/src/pages/venture-workspace.tsx",
+      "agent-workspace/apps/web/src/lib/api.test.ts",
+      "agent-workspace/apps/web/src/pages/venture-workspace.test.tsx"
+    ]
+  },
+  "test_files_changed_during_fixes": [],
+  "trigger_reasons": [
+    {
+      "evidence": [
+        "agent-workspace/apps/api/src/agent_workspace_api/routes/workflow.py modified by T-02, T-03"
+      ],
+      "type": "cross_task_file_overlap"
+    },
+    {
+      "evidence": [
+        "_already_active defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/workflow.py outside the owning task's file set",
+        "_execution defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/migrations/versions/0004_sdlc_executions.py outside the owning task's file set",
+        "_metrics defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/tests/idea_to_staging.py outside the owning task's file set",
+        "_move defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/tests/test_change_request.py outside the owning task's file set",
+        "_report defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/research.py outside the owning task's file set",
+        "complete_change defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/worker.py outside the owning task's file set",
+        "describe_change defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+        "downgrade defined in apps/api/migrations/versions/0007_change_requests.py, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set",
+        "during defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/sdlc.py outside the owning task's file set",
+        "list_changes defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+        "queue_implementation defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+        "reactivate_failed_change defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+        "submit_change defined in apps/api/src/agent_workspace_api/change_request.py, referenced from apps/api/src/agent_workspace_api/routes/workflow.py outside the owning task's file set",
+        "upgrade defined in apps/api/migrations/versions/0007_change_requests.py, referenced from apps/api/migrations/versions/0001_initial_venture_schema.py outside the owning task's file set"
+      ],
+      "type": "shared_code_changed"
+    },
+    {
+      "evidence": [
+        "T-01 and T-02 are connected via depends_on and both touch files under ['agent-workspace/apps/api/src/agent_workspace_api', 'agent-workspace/apps/api/tests']",
+        "T-01 and T-03 are connected via depends_on and both touch files under ['agent-workspace/apps/api/src/agent_workspace_api', 'agent-workspace/apps/api/tests']",
+        "T-02 and T-03 are connected via depends_on and both touch files under ['agent-workspace/apps/api/src/agent_workspace_api', 'agent-workspace/apps/api/src/agent_workspace_api/routes', 'agent-workspace/apps/api/tests']"
+      ],
+      "type": "cross_task_lifecycle"
+    },
+    {
+      "evidence": [
+        "authentication: apps/web/src/pages/venture-workspace.tsx",
+        "concurrency: apps/api/src/agent_workspace_api/change_request.py",
+        "concurrency: apps/api/src/agent_workspace_api/routes/workflow.py",
+        "concurrency: apps/api/src/agent_workspace_api/workflow.py",
+        "concurrency: apps/api/tests/test_change_request.py",
+        "database_state: apps/api/migrations/versions/0007_change_requests.py",
+        "database_state: apps/api/src/agent_workspace_api/change_request.py",
+        "database_state: apps/api/src/agent_workspace_api/routes/workflow.py",
+        "deletion: apps/api/migrations/versions/0007_change_requests.py",
+        "deletion: apps/api/src/agent_workspace_api/staging.py",
+        "input_validation: apps/api/src/agent_workspace_api/change_request.py",
+        "input_validation: apps/api/src/agent_workspace_api/routes/workflow.py",
+        "retry: apps/api/src/agent_workspace_api/sdlc.py",
+        "retry: apps/api/tests/test_change_request.py",
+        "retry: apps/web/src/pages/venture-workspace.test.tsx",
+        "retry: apps/web/src/pages/venture-workspace.tsx",
+        "secrets: apps/api/src/agent_workspace_api/change_request.py",
+        "secrets: apps/api/tests/test_change_request.py"
+      ],
+      "type": "high_risk_area_changed"
+    },
+    {
+      "evidence": [
+        "cumulative_diff_lines 3492 >= diff_lines_threshold 500"
+      ],
+      "type": "cumulative_diff_lines"
+    }
+  ],
+  "truncated_files": []
+}

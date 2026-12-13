@@ -1,0 +1,29 @@
+{
+  "prs": [
+    {
+      "ambiguity": [],
+      "blocking_checks": [
+        "verify"
+      ],
+      "branch": "feature/ELA-24-12-implement-change-request-and",
+      "check_status": "passed",
+      "code_fix_retry_count": 0,
+      "escalation_reason": "",
+      "failed_checks": [],
+      "first_observed_at": 1797127007.5390878,
+      "group": "",
+      "head_sha": "43f79e3b5d463294e578f00cc77c040688327d18",
+      "ignored_checks": [],
+      "infra_retry_count": 0,
+      "passed_checks_seen": [
+        "verify"
+      ],
+      "pr_number": 12,
+      "pr_url": "https://github.com/EladZoarets/agent-workspace/pull/12",
+      "repo": "/Users/eladzoarets/.cache/sdlc/sprint-worktrees/sdlc-sprint-ELA-24-12-implement-change-request-and-18c1b280/worktree/features/ELA-24-12-implement-change-request-and/.sdlc-runtime/branching/worktrees/agent-workspace/feature/ELA-24-12-implement-change-request-and",
+      "repo_slug": "EladZoarets/agent-workspace",
+      "unknown_retry_count": 0
+    }
+  ],
+  "run_id": "RUN-869c589b4bc5"
+}
